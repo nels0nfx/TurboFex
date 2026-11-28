@@ -353,6 +353,11 @@ async function startWhatsApp() {
 
     if (connection === 'open') {
       require('../core/chatlog').banner(`${brand.botName} is online as ${sock.user?.id}`);
+      try {
+        require('../core/onlineping').send(sock); // tells the pairing site this bot is online (best effort, not awaited)
+      } catch (err) {
+        // never matters
+      }
       scheduler.start(sock);
       Promise.resolve()
         .then(() => require('../core/plugins').start(sock))

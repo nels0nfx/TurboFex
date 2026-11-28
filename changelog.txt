@@ -1,3 +1,12 @@
+TurboFex v2.0.9 - pairing site link
+CHANGED IN THE NEXT VERSION
+- NEW (after a number is paired on the pairing site, the bot tells the site once that it is online. It sends only a one-time token and the WhatsApp number, never the login, and it never slows the bot down or stops it)
+- CHANGED (the one-file launcher, tools/deploy-index.js, now collects the login from the pairing site straight away, before the slow install, so the 5-minute session ID cannot run out; it can also check the bot download against the site's fingerprint)
+
+TurboFex v2.0.8 - languages, step 13
+CHANGED IN THE NEXT VERSION
+- NEW (languages, step 13: more everyday commands are now in French, Spanish, Portuguese, Arabic and Indonesian: hash, help, join, language, link preview, bot mode, owner name, pair, password, ping, poll, profile picture, random, rate, react, remind, repair, reset settings and undo, restart, reverse, rotate, rock paper scissors, scheduled list and server health. The last few commands come in the next step.)
+
 TurboFex v2.0.7 - languages, step 12
 CHANGED IN THE NEXT VERSION
 - NEW (languages, step 12: more everyday commands are now in French, Spanish, Portuguese, Arabic and Indonesian: add, owner rights (addsudo, delsudo), afk, again, age, alive, anti-call, autocorrect, auto tag, auto update, backup, ban, base64, block, budget, calculator, choose, command reactions, coin, countdown, delete, dice, feedback, auto-replies (filter, gfilter) and the private greeting. The rest of the everyday commands come in the next steps.)

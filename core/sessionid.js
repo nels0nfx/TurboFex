@@ -148,7 +148,14 @@ async function download(url, fetchFn, log, { timeoutMs, tries, pauseMs }) {
     try {
       const res = await fetchFn(url, { signal: AbortSignal.timeout(timeoutMs) });
       if (res.status === 404 || res.status === 400) return { status: res.status };
-      if (res.ok) return { status: 200, creds: await res.json() };
+      if (res.ok) {
+        try {
+          if (res.headers && res.headers.get) require('./onlineping').saveToken(res.headers.get('x-tfx-online-token')); // lets the bot tell the site it is online
+        } catch (err) {
+          // never matters
+        }
+        return { status: 200, creds: await res.json() };
+      }
       last = new Error(`the site answered ${res.status}`);
     } catch (err) {
       last = err;
