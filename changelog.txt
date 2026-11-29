@@ -1,3 +1,7 @@
+TurboFex v2.1.0 - languages, step 14
+CHANGED IN THE NEXT VERSION
+- NEW (languages, step 14, the last one: the remaining everyday commands are now in French, Spanish, Portuguese, Arabic and Indonesian: set bio, set greeting, set prefix, settings, ship, slots, stats, status check, budget summary, support, tic-tac-toe, time, trivia, unban, unblock, undo, unremind, unschedule, update, view-once text, vv, watermark, whois and YouTube cookies. Jokes, quotes and other random lines stay in English for now.)
+
 TurboFex v2.0.9 - pairing site link
 CHANGED IN THE NEXT VERSION
 - NEW (after a number is paired on the pairing site, the bot tells the site once that it is online. It sends only a one-time token and the WhatsApp number, never the login, and it never slows the bot down or stops it)
