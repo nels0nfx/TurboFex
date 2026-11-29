@@ -109,24 +109,52 @@ async function registerOwnView(sock, key, poster) {
     return false; // never stops anything: it is a safety net
   }
 }
+// WhatsApp answers every receipt with an "ack" whose id is the status id, and it can REFUSE it (error 479) while sendReceipt()
+// still looks successful. This is a known problem of the WhatsApp library for statuses whose poster is addressed by the hidden
+// LID: the view then stays unregistered, and the like for that poster is refused too. That is why the answer is read here, and the
+// same receipt is sent with the poster's OTHER address (phone number) when the first one is refused.
+// A receipt that was accepted may get no answer at all (only refusals are always answered), so a short wait (half a second) without an
+// answer counts as accepted: the view stays fast, and a refusal is still seen.
+const viewForms = { lidRefused: 0, pnAccepted: 0 }; // learned: when LID receipts keep being refused and numbers work, numbers go first
+async function sendViewReceipt(sock, key, poster, type) {
+  const answer = ack.listen(sock, key.id, settings.receiptAckWaitMs || 500);
+  try {
+    await within(sock.sendReceipt('status@broadcast', poster, [key.id], type), 8000, 'view receipt');
+  } catch (err) {
+    answer().catch(() => {});
+    throw err;
+  }
+  return answer();
+}
 async function markViewed(sock, msg, who) {
   const key = msg.key;
   let lastErr = null;
-  let ok = false;
-  const posters = [...new Set([who, key.participantPn, key.participantAlt].filter(Boolean))];
-  const own = registerOwnView(sock, key, posters[0]); // runs next to the real receipt, never rejects
+  let accepted = null;
+  // the forms of the poster that are already known (nothing is asked from WhatsApp here: the view must stay instant)
+  const known = [who, key.participantPn, key.participantAlt, idmap.isLid(who) ? idmap.pnSync(who) : idmap.lidSync(who)].filter(Boolean);
+  let posters = [...new Set(known)];
+  if (viewForms.lidRefused >= 2 && viewForms.pnAccepted >= 1) posters = [...posters.filter((p) => !idmap.isLid(p)), ...posters.filter((p) => idmap.isLid(p))];
   for (const p of posters) {
     try {
-      await within(sock.sendReceipt('status@broadcast', p, [key.id], 'read'), 8000, 'view receipt');
-      ok = true;
+      const r = await sendViewReceipt(sock, key, p, 'read');
+      if (r.ok === false) {
+        if (idmap.isLid(p)) viewForms.lidRefused += 1;
+        lastErr = new Error(`WhatsApp refused the view receipt (error ${r.error})`);
+        continue; // the same receipt with the other address of the poster
+      }
+      accepted = p;
+      if (!idmap.isLid(p)) viewForms.pnAccepted += 1;
       break;
     } catch (err) {
       lastErr = err;
     }
   }
-  await own;
-  within(sock.readMessages([key]), 10000, 'readMessages').catch(() => {}); // background, never awaited
-  if (!ok) throw lastErr || new Error('could not mark the status as viewed');
+  // the private "read-self" receipt (see registerOwnView) goes out once, with the address that worked
+  await registerOwnView(sock, key, accepted || posters[0]);
+  // readMessages() builds the same receipt for the address in the key. It is only run when that address was accepted: a receipt
+  // WhatsApp just refused is not sent again.
+  if (accepted && accepted === who) within(sock.readMessages([key]), 10000, 'readMessages').catch(() => {});
+  if (!accepted) throw lastErr || new Error('could not mark the status as viewed');
 }
 
 // Reacts to a status.

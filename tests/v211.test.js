@@ -15,6 +15,7 @@ baileys.setForTests({ generateMessageIDV2: () => `ID${(n += 1)}X${Math.random().
 status.settings.ackWaitMs = 80;
 status.settings.retryDelaysMs = [20, 20];
 status.settings.retryWaitMs = 0;
+status.settings.receiptAckWaitMs = 50;
 status.settings.likeGapMs = 0;
 status.settings.resolveWaitMs = 300;
 
@@ -266,4 +267,50 @@ test('12. WhatsApp refuses every way: FAILED after the allowed tries, the daily 
   assert.ok(status.stats.rejected > b.rejected, 'the refusals are counted');
   assert.ok(status.stats.errors >= b.errors + status.LIKE_TRIES);
   assert.strictEqual(status.likeToday(), day, 'the place in today\'s likes was given back');
+});
+
+// v2.1.2: a view receipt WhatsApp refuses (error 479, a known problem for posters addressed by the hidden LID) is sent again with the phone number
+function receiptSock(refuse) {
+  const ws = new EventEmitter();
+  const log = [];
+  return {
+    log, read: [],
+    sock: {
+      ws, user: { id: '27899999999:1@s.whatsapp.net', lid: '999888777:1@lid' },
+      sendReceipt: async (j, p, ids, type) => {
+        log.push({ p, type });
+        setTimeout(() => ws.emit(`CB:ack,id:${ids[0]}`, { attrs: { error: refuse(p, type) ? '479' : undefined } }), 3);
+      },
+      readMessages: async function () { this.parent.read.push(1); },
+    },
+  };
+}
+test('13. a view receipt refused for the LID is sent again with the phone number, and counted as viewed', async () => {
+  const lid = lidNo(); const pn = `2785${lid.slice(4)}`;
+  const t = receiptSock((p) => p.endsWith('@lid'));
+  t.sock.parent = t;
+  const b = snap();
+  await status.markViewed(t.sock, post('V1', `${lid}@lid`, { participantPn: `${pn}@s.whatsapp.net` }), `${lid}@lid`);
+  const reads = t.log.filter((x) => x.type === 'read').map((x) => x.p);
+  assert.deepStrictEqual(reads, [`${lid}@lid`, `${pn}@s.whatsapp.net`], 'the LID was refused, so the number was tried');
+  assert.strictEqual(t.log.filter((x) => x.type === 'read-self').length, 1, 'the private receipt once');
+  assert.strictEqual(t.read.length, 0, 'the refused receipt is not sent a second time through readMessages');
+  assert.strictEqual(t.log.find((x) => x.type === 'read-self').p, `${pn}@s.whatsapp.net`, 'with the address that worked');
+  void b;
+});
+test('14. a view receipt refused on every address is reported, not counted as done', async () => {
+  const lid = lidNo(); const pn = `2786${lid.slice(4)}`;
+  const t = receiptSock(() => true);
+  t.sock.parent = t;
+  await assert.rejects(status.markViewed(t.sock, post('V2', `${lid}@lid`, { participantPn: `${pn}@s.whatsapp.net` }), `${lid}@lid`), /refused the view receipt/);
+  assert.strictEqual(t.log.filter((x) => x.type === 'read').length, 2, 'both addresses tried once, nothing repeated');
+});
+test('15. a view receipt that is accepted is sent once and readMessages runs', async () => {
+  const lid = lidNo();
+  const t = receiptSock(() => false);
+  t.sock.parent = t;
+  await status.markViewed(t.sock, post('V3', `${lid}@lid`), `${lid}@lid`);
+  assert.strictEqual(t.log.filter((x) => x.type === 'read').length, 1);
+  await new Promise((r) => setTimeout(r, 30));
+  assert.strictEqual(t.read.length, 1);
 });

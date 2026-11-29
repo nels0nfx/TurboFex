@@ -33,6 +33,7 @@ test('the view goes out at once, also when a delay is set, and the like uses a L
   cfg.view = true; cfg.like = true; cfg.delayMin = 1; cfg.delayMax = 1;
   status.settings.likeGapMs = 0;
   status.settings.retryWaitMs = 0;
+  status.settings.receiptAckWaitMs = 50;
   const { sock, log } = makeSock();
   const t = Date.now();
   await status.handleStatus(sock, post('S1'));
