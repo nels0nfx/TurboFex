@@ -1,4 +1,4 @@
-TurboFex v2.1.2 - status views for hidden-ID posters
+TurboFex v2.1.3 - status views for hidden-ID posters
 CHANGED IN THE NEXT VERSION
 - FIXED (status views: for some posters WhatsApp refuses the "seen" receipt (error 479) while the library still says it worked. This is a known problem of the WhatsApp library for people WhatsApp shows by a hidden ID, and without a registered view the like for that person was refused too, which is why only some people's statuses were liked. The bot now reads WhatsApp's answer to the receipt and, when it is refused, sends the same receipt with the poster's phone number. A refused receipt is never sent a second time, and a view that no address could register is counted as a problem, not as viewed)
 - CHANGED (status views: the private receipt and the library's own read call now use only the address that WhatsApp accepted)
