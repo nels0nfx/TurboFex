@@ -18,17 +18,22 @@ const clockCore = require('../core/clock');
 //   progress  what was already done for each status id { t: time, v: viewed, l: liked, s: saved, n: failed tries }
 //   history   the last interactions (newest last)
 const js = jsonstore.open('status-activity', () => ({ likes: { day: '', count: 0, lastAt: 0 }, totals: {}, progress: {}, history: [], last: null, lastError: null }), { delay: 500 });
-const COUNTERS = ['seen', 'viewed', 'liked', 'saved', 'errors', 'rejected', 'limited', 'unconfirmed'];
+const COUNTERS = ['seen', 'viewed', 'liked', 'saved', 'errors', 'rejected', 'limited', 'unconfirmed', 'failed', 'retried', 'noOwner'];
 const MAX_PROGRESS = 1500;
 const MAX_HISTORY = 200;
 
-const settings = { minimumDelayMs: 0 }; // tests can shorten delays
-const stats = { seen: 0, viewed: 0, liked: 0, saved: 0, errors: 0, rejected: 0, limited: 0, unconfirmed: 0, viewMs: null, route: '-', lagSec: null, last: js.data.last || null, lastError: js.data.lastError || null }; // shown by !statusinfo
+const settings = { minimumDelayMs: 0 }; // tests can shorten delays (also retryDelaysMs, ackWaitMs, likeGapMs, retryWaitMs, likeMaxAgeHours)
+const stats = { seen: 0, viewed: 0, liked: 0, saved: 0, errors: 0, rejected: 0, limited: 0, unconfirmed: 0, failed: 0, retried: 0, noOwner: 0, viewMs: null, route: '-', lagSec: null, last: js.data.last || null, lastError: js.data.lastError || null }; // shown by !statusinfo
 for (const k of COUNTERS) stats[k] = Number(js.data.totals[k]) || 0; // the totals come back after a restart
 
 // adds one to a counter and saves it
 function bump(k) {
   stats[k] = (Number(stats[k]) || 0) + 1;
+  js.data.totals[k] = stats[k];
+  js.touch();
+}
+function unbump(k) {
+  stats[k] = Math.max(0, (Number(stats[k]) || 0) - 1);
   js.data.totals[k] = stats[k];
   js.touch();
 }
@@ -89,7 +94,14 @@ const within = (promise, ms, label) =>
 // The private "read-self" receipt is sent too, every time. When the POSTER has read receipts off, WhatsApp does not pass
 // the normal "read" receipt on, so the view could stay unregistered and WhatsApp then refused the like. "read-self" is the
 // receipt WhatsApp itself sends in that case, and it is harmless when the poster has read receipts on.
+// It is sent at most ONCE per status (the ids are remembered): sending the same private receipt again and again does nothing new.
+const ownViewSent = new Set();
 async function registerOwnView(sock, key, poster) {
+  if (key.id && ownViewSent.has(key.id)) return true;
+  if (key.id) {
+    ownViewSent.add(key.id);
+    if (ownViewSent.size > 2000) ownViewSent.delete(ownViewSent.values().next().value);
+  }
   try {
     await within(sock.sendReceipt('status@broadcast', poster, [key.id], 'read-self'), 5000, 'private view receipt');
     return true;
@@ -130,7 +142,21 @@ let routeBrokenUntil = 0;
 const LIKE_GAP_MS = 1500;
 // Statuses older than this are still VIEWED but not liked. After a new link or a long break WhatsApp hands over the statuses of the
 // last 24 hours in one go; liking hundreds of old statuses within minutes is what gets an account limited. (STATUS_LIKE_MAX_HOURS changes it.)
-const LIKE_MAX_AGE_S = (Number(process.env.STATUS_LIKE_MAX_HOURS) || 3) * 3600;
+// STATUS_LIKE_MAX_HOURS sets it (default 3, never more than 24, because WhatsApp itself removes a status after 24 hours).
+// A status that is too old is only skipped for NOW (nothing is saved about it), so a higher limit set later still applies.
+const likeMaxAgeS = () => {
+  const h = Number(settings.likeMaxAgeHours != null ? settings.likeMaxAgeHours : process.env.STATUS_LIKE_MAX_HOURS);
+  return Math.min(24, h > 0 ? h : 3) * 3600;
+};
+// A like moves through these states (kept per status on disk, in progress[id].r):
+//   PENDING      about to be sent        SENT         the library sent it, WhatsApp has not answered yet
+//   CONFIRMED    WhatsApp answered and accepted it (the only state that counts as a like)
+//   UNCONFIRMED  no answer in time       FAILED       every way was refused, or the send itself failed
+// UNCONFIRMED and FAILED are tried again (see LIKE_TRIES); the same emoji is sent, so a like that did arrive is only replaced.
+// progress[id].l is the short form: 1 = confirmed, 2 = daily limit, 4 = gave up after a failure, 5 = gave up without any answer.
+const LIKE_TRIES = 3;
+const LIKE_DONE = new Set([1, 2, 4, 5]); // (an old "3" meant "too old": that is looked at again each time now)
+const retrying = new Set(); // statuses waiting for their next like try (in this process)
 // "Today" is the day in the bot's own time zone (the one set with the region command), the same clock the rest of the bot uses.
 const dayKey = () => {
   try {
@@ -164,11 +190,12 @@ function releaseLike(day) {
   }
 }
 
-async function react(sock, to, key, emoji, opts) {
+async function react(sock, to, key, emoji, opts, onSent) {
   const id = ack.newId(sock);
   const answer = ack.listen(sock, id, settings.ackWaitMs || 4000); // how long to wait for WhatsApp's answer
   try {
     await within(sock.sendMessage(to, { react: { key, text: emoji } }, { ...opts, ...(id ? { messageId: id } : {}) }), 15000, 'like');
+    if (onSent) onSent(); // the library accepted it: the state is now SENT (not yet confirmed)
   } catch (err) {
     answer().catch(() => {}); // the send failed or timed out: stop listening, so nothing is left behind
     throw err;
@@ -187,12 +214,12 @@ const routeName = (list) => `status (${list.every((j) => j.endsWith('@lid')) ? '
 //   WhatsApp gave NO ANSWER at all                      -> also the next list (at most 2 tries in all). A like that WhatsApp silently
 //     drops looks exactly like this, and before, the first silence was taken as "done" and no other way was ever tried. The same like
 //     sent twice is harmless: it replaces the first. If no list ever gets an answer, the like counts as sent but unconfirmed.
-async function tryLists(sock, key, emoji, lists) {
+async function tryLists(sock, key, emoji, lists, onSent) {
   let silent = null;
   let silentTries = 0;
   for (const list of lists) {
     try {
-      const r = await react(sock, 'status@broadcast', key, emoji, { statusJidList: list });
+      const r = await react(sock, 'status@broadcast', key, emoji, { statusJidList: list }, onSent);
       if (r.ok === true) {
         stats.route = routeName(list);
         return { confirmed: true };
@@ -221,13 +248,28 @@ async function tryLists(sock, key, emoji, lists) {
 let refusedRun = 0;
 const ROUTE_BROKEN_AFTER = 3;
 
-async function likeStatus(sock, msg, who, emoji) {
+// Finds BOTH forms of the poster (the hidden LID and the phone number). What is already known is used first; when one form is
+// missing, WhatsApp's group lists are asked (they carry both forms), but never for longer than a few seconds. A form that
+// cannot be found is simply left out: the like then uses the forms that exist instead of being skipped.
+async function resolvePoster(sock, who, key) {
+  const forms = [who, key.participantPn, key.participantAlt];
+  let lid = forms.map(lidOf).find(Boolean) || idmap.lidSync(forms.map(pnOf).find(Boolean));
+  let pn = forms.map(pnOf).find(Boolean) || (lid && idmap.pnSync(lid));
+  if (!lid && pn) {
+    try { lid = await within(idmap.lidFor(sock, pn), settings.resolveWaitMs || 5000, 'identity lookup'); } catch (err) { /* stays unknown */ }
+  } else if (lid && !pn) {
+    try { pn = await within(idmap.pnFor(sock, lid), settings.resolveWaitMs || 5000, 'identity lookup'); } catch (err) { /* stays unknown */ }
+  }
+  return { lid: lid || null, pn: pn || null };
+}
+
+// Returns true (WhatsApp answered and accepted it), false (sent, but WhatsApp gave no answer) or throws (every way was refused).
+// onSent() is called once the first send went out, so the caller can move the like from PENDING to SENT.
+async function likeStatus(sock, msg, who, emoji, onSent) {
   const key = msg.key;
   const mePn = selfJid(sock);
   const meLid = lidOf(sock.user?.lid) || idmap.lidSync(mePn);
-  const forms = [who, key.participantPn, key.participantAlt];
-  const posterLid = forms.map(lidOf).find(Boolean) || idmap.lidSync(forms.map(pnOf).find(Boolean));
-  const posterPn = forms.map(pnOf).find(Boolean) || (posterLid && idmap.pnSync(posterLid));
+  const { lid: posterLid, pn: posterPn } = await resolvePoster(sock, who, key);
 
   const uniq = (l) => [...new Set(l.filter(Boolean))];
   const lists = [];
@@ -237,13 +279,13 @@ async function likeStatus(sock, msg, who, emoji) {
 
   let viaList = null;
   if (Date.now() > routeBrokenUntil) {
-    let r = await tryLists(sock, key, emoji, lists);
+    let r = await tryLists(sock, key, emoji, lists, onSent);
     if (!r) {
       // Refused everywhere. A common reason: WhatsApp has not registered our view of this status (it does not pass a view
       // on when the poster has read receipts off). Register the view privately again, give WhatsApp a moment, and try once more.
       await registerOwnView(sock, key, who);
       await sleep(settings.retryWaitMs != null ? settings.retryWaitMs : 1200);
-      r = await tryLists(sock, key, emoji, lists);
+      r = await tryLists(sock, key, emoji, lists, onSent);
     }
     if (r) {
       refusedRun = 0;
@@ -266,7 +308,7 @@ async function likeStatus(sock, msg, who, emoji) {
   let directError = null;
   for (const to of uniq([posterLid, posterPn, who])) {
     try {
-      const r = await react(sock, to, key, emoji, {});
+      const r = await react(sock, to, key, emoji, {}, onSent);
       if (r.ok !== false) {
         viaDirect = r;
         break;
@@ -323,8 +365,14 @@ async function handleStatus(sock, msg) {
   const inner = media.unwrap(msg.message) || {};
   if (!(inner.imageMessage || inner.videoMessage || inner.audioMessage || inner.ptvMessage || inner.conversation || inner.extendedTextMessage)) return;
 
-  const who = msg.key.participant || msg.participant;
-  if (!who) return;
+  idmap.learnKey(msg.key); // the key carries both forms of the poster: remember them so the like can use either
+  const who = msg.key.participant || msg.key.participantPn || msg.key.participantAlt || msg.participant;
+  if (!who) {
+    bump('noOwner'); // not silent any more: nobody can be viewed or liked without knowing who posted it
+    note('lastError', 'a status arrived without its owner');
+    return;
+  }
+  if (id && retrying.has(id)) return; // its next like try is already planned
   const posted = Number(msg.messageTimestamp?.low ?? msg.messageTimestamp) || 0;
   if (posted && Date.now() / 1000 - posted > 24 * 3600) return; // older than a day: it has expired anyway
 
@@ -332,13 +380,11 @@ async function handleStatus(sock, msg) {
   // done twice and nothing that was only half done is forgotten.
   const first = !(id && js.data.progress[id]);
   const prog = id ? progressOf(id) : { t: Date.now() };
-  if ((prog.n || 0) >= 3) return; // it failed three times: stop trying
-  const tooOldToLike = !!posted && Date.now() / 1000 - posted > LIKE_MAX_AGE_S;
-  if (tooOldToLike && cfg.like && !prog.l) prog.l = 3; // old: viewed, not liked, and not tried again
+  const tooOldToLike = !!posted && Date.now() / 1000 - posted > likeMaxAgeS();
   const todo = {
-    view: (cfg.view || cfg.like) && !prog.v,
-    like: cfg.like && !prog.l,
-    save: cfg.save && !prog.s,
+    view: (cfg.view || cfg.like) && !prog.v && (prog.n || 0) < 3, // a view or save that failed three times is not tried again
+    like: cfg.like && !LIKE_DONE.has(prog.l) && !tooOldToLike && (!prog.r || prog.r.n < LIKE_TRIES),
+    save: cfg.save && !prog.s && (prog.n || 0) < 3,
   };
   if (!todo.view && !todo.like && !todo.save) return;
   if (id) inflight.add(id);
@@ -354,7 +400,7 @@ async function handleStatus(sock, msg) {
   console.log(`📢 Status from ${num(who)} (${[cfg.view && 'view', cfg.like && 'like', cfg.save && 'save'].filter(Boolean).join(', ')})${first ? '' : ' (finishing what a restart interrupted)'}`);
   const fail = (what, err) => {
     bump('errors');
-    prog.n = (prog.n || 0) + 1;
+    if (what !== 'like') prog.n = (prog.n || 0) + 1; // a like has its own try counter (prog.r.n)
     note('lastError', `${what}: ${String(err?.message || err).slice(0, 80)}`);
     console.error(`Status ${what} failed:`, err?.message || err);
   };
@@ -374,13 +420,100 @@ async function handleStatus(sock, msg) {
     }
   };
 
+  // ONE like try. The like moves PENDING -> SENT -> CONFIRMED / UNCONFIRMED / FAILED, and only CONFIRMED counts as a like.
+  // What happens after an unanswered or failed try is decided here: another try later, or giving up after LIKE_TRIES tries.
+  const attemptLike = async (reserved) => {
+    const r = prog.r || (prog.r = { s: 'PENDING', n: 0 });
+    if (reserved) r.res = reserved; // the day this like holds a place in (given back if it fails)
+    if (r.n > 0) bump('retried');
+    r.n += 1;
+    r.s = 'PENDING';
+    r.at = Date.now();
+    r.e = r.e || pick(store.statusCfg().emojis); // the same emoji on every try: a like that did arrive is only replaced, never doubled
+    js.touch();
+    const sent = () => {
+      if (r.s === 'PENDING') {
+        r.s = 'SENT';
+        js.touch();
+      }
+    };
+    try {
+      const confirmed = await likeStatus(sock, msg, who, r.e, sent);
+      if (confirmed) {
+        if (r.u) unbump('unconfirmed'); // an earlier try had no answer, this one did: it is not "without an answer" any more
+        r.u = 0;
+        r.s = 'CONFIRMED';
+        prog.l = 1;
+        bump('liked');
+        record('like', who, true, { id, confirmed: true, state: r.s, tries: r.n });
+        console.log(`❤️ Liked the status of ${num(who)} (${stats.route})${r.n > 1 ? ` (try ${r.n})` : ''}`);
+        return;
+      }
+      r.s = 'UNCONFIRMED';
+      if (!r.u) {
+        r.u = 1;
+        bump('unconfirmed');
+      }
+      record('like', who, true, { id, confirmed: false, state: r.s, tries: r.n });
+      console.log(`❔ Like for ${num(who)} sent, but WhatsApp gave no answer (try ${r.n} of ${LIKE_TRIES})`);
+    } catch (err) {
+      r.s = 'FAILED';
+      releaseLike(r.res); // nothing was accepted: the place in today's likes is given back
+      r.res = null;
+      record('like', who, false, { id, state: r.s, tries: r.n });
+      fail('like', err);
+    }
+    const tooOld = !!posted && Date.now() / 1000 - posted > likeMaxAgeS();
+    if (r.n >= LIKE_TRIES || tooOld) {
+      prog.l = r.s === 'FAILED' ? 4 : 5; // gave up; the state (FAILED / UNCONFIRMED) stays as the honest record
+      if (r.s === 'FAILED') bump('failed');
+      js.touch();
+      return;
+    }
+    scheduleRetry();
+  };
+  const scheduleRetry = () => {
+    const delays = settings.retryDelaysMs || [20000, 120000];
+    const ms = delays[Math.min(Math.max((prog.r.n || 1) - 1, 0), delays.length - 1)];
+    if (id) retrying.add(id);
+    const timer = setTimeout(() => slowLane(() => retryJob().catch((e) => fail('status', e))), ms);
+    if (timer.unref) timer.unref();
+  };
+  const retryJob = async () => {
+    if (id) {
+      retrying.delete(id);
+      inflight.add(id);
+    }
+    try {
+      const live = store.statusCfg();
+      if (!live.like || LIKE_DONE.has(prog.l)) return; // switched off, or done meanwhile: nothing to do (and nothing is forgotten)
+      if (posted && Date.now() / 1000 - posted > likeMaxAgeS()) {
+        prog.l = prog.r.s === 'FAILED' ? 4 : 5; // too old to be liked now
+        return;
+      }
+      let day = null;
+      if (!prog.r.res) {
+        day = reserveLike(Number(live.dailyLikeLimit) || 0);
+        if (!day) {
+          prog.l = 2;
+          bump('limited');
+          return;
+        }
+      }
+      await attemptLike(day);
+    } finally {
+      if (id) inflight.delete(id);
+      js.touch();
+    }
+  };
+
   // 2) the LIKE and the SAVE: only here is there any waiting. Past the daily like limit there is nothing to wait for.
   const slowJob = async () => {
     let reserved = null;
     let wantLike = todo.like;
     if (wantLike) {
       const live = store.statusCfg(); // read NOW, not when the status arrived: a limit set a moment ago must count
-      reserved = live.like ? reserveLike(Number(live.dailyLikeLimit) || 0) : null;
+      reserved = live.like ? (prog.r && prog.r.res) || reserveLike(Number(live.dailyLikeLimit) || 0) : null; // a place kept from before a restart is not taken twice
       if (!reserved) {
         wantLike = false;
         if (live.like) {
@@ -408,18 +541,7 @@ async function handleStatus(sock, msg) {
       if (pause > 0) await sleep(pause + Math.random() * 500);
       likeDay.lastAt = Date.now();
       if (settings.likeGapMs) await sleep(settings.likeGapMs);
-      try {
-        const confirmed = await likeStatus(sock, msg, who, pick(store.statusCfg().emojis));
-        bump('liked');
-        if (confirmed === false) bump('unconfirmed'); // sent, but WhatsApp gave no answer: it may not have arrived
-        prog.l = 1;
-        record('like', who, true, { id, confirmed: confirmed !== false });
-        console.log(`❤️ Liked the status of ${num(who)} (${stats.route})${confirmed === false ? ' (no answer from WhatsApp)' : ''}`);
-      } catch (err) {
-        releaseLike(reserved);
-        record('like', who, false, { id });
-        fail('like', err);
-      }
+      await attemptLike(reserved);
     }
     if (wantSave) {
       try {
@@ -454,4 +576,4 @@ async function handleStatus(sock, msg) {
 
 const likeToday = () => (likeDay.day === dayKey() ? likeDay.count : 0);
 
-module.exports = { saveStatus, handleStatus, settings, stats, markViewed, likeStatus, likeToday, history, store: js };
+module.exports = { saveStatus, handleStatus, settings, stats, markViewed, likeStatus, likeToday, history, store: js, progressOf, LIKE_TRIES };

@@ -1,6 +1,6 @@
 <div align="center">
 
-# ⚡ TurboFex v2.1.0
+# ⚡ TurboFex v2.1.1
 
 **A WhatsApp bot that runs your groups and gives your chats tools, games and fun.**
 
@@ -105,7 +105,7 @@ To keep it running when the screen is off: run `termux-wake-lock`, turn off batt
 <summary><b>🐳 Docker</b></summary>
 
 1. Install Docker and Docker Compose on the server.
-2. Unpack the hosting ZIP, open the folder, and create a file called `.env` with your settings: `SESSION_ID=TFX-XXXX-XXXX-XXXX` (and optionally `TIMEZONE=Africa/Lagos`, `BOT_PREFIX=.`).
+2. Unpack the hosting ZIP, open the folder, and create a file called `.env` with your settings: `SESSION_ID=TFX-XXXX-XXXX-XXXX` (and optionally `TIMEZONE=Africa/Lagos`, `BOT_PREFIX=.`). Auto like skips statuses older than 3 hours (they are still viewed); `STATUS_LIKE_MAX_HOURS=6` changes that, up to 24.
 3. Start: `docker compose up -d --build`. Log: `docker compose logs -f`.
 4. The login and the settings are saved in the `data`, `session` and `accounts` folders next to `docker-compose.yml`, so they survive a rebuild.
 5. The bot can update itself, but inside Docker that only lasts until the container is rebuilt. For Docker, switch it off with `.autoupdate off` and update by unpacking a newer ZIP and running `docker compose up -d --build` again.

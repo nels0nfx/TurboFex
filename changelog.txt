@@ -1,3 +1,11 @@
+TurboFex v2.1.1 - status likes repaired
+CHANGED IN THE NEXT VERSION
+- FIXED (status likes: a like that WhatsApp never answered was counted as done and never tried again. Now a like is only counted as liked when WhatsApp confirms it. If there is no answer, or it was refused, the bot tries again (3 tries in all, with the same emoji, so nobody gets two different likes). After that it is shown as "without an answer" or "refused", never as liked)
+- FIXED (status likes: a status was skipped for good after three problems, even when the problems came from the view and not the like, or from a short network break. The like now has its own tries)
+- FIXED (status likes: some posters were skipped because the bot did not know their other address (hidden ID or phone number). The bot now learns both from the status itself, asks WhatsApp's group lists for the missing one, and still likes with the one it has. A status that arrives without its owner is counted instead of being dropped silently)
+- FIXED (status likes: the private view receipt was sent again for the same status. It now goes out once)
+- CHANGED (statuses older than 3 hours are still only viewed, but nothing is remembered about them any more, so raising the limit later works. STATUS_LIKE_MAX_HOURS sets the limit; it can go up to 24, because WhatsApp removes a status after 24 hours)
+
 TurboFex v2.1.0 - languages, step 14
 CHANGED IN THE NEXT VERSION
 - NEW (languages, step 14, the last one: the remaining everyday commands are now in French, Spanish, Portuguese, Arabic and Indonesian: set bio, set greeting, set prefix, settings, ship, slots, stats, status check, budget summary, support, tic-tac-toe, time, trivia, unban, unblock, undo, unremind, unschedule, update, view-once text, vv, watermark, whois and YouTube cookies. Jokes, quotes and other random lines stay in English for now.)

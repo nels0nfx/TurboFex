@@ -120,7 +120,7 @@ test('old statuses (a backlog) are viewed but not liked; fresh ones are liked', 
 test('v1.7.2: a like with no answer from WhatsApp is counted as unconfirmed', async () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'whatsapp', 'status.js'), 'utf8');
   assert.match(src, /'unconfirmed'/);
-  assert.match(src, /confirmed === false/);
+  assert.match(src, /'UNCONFIRMED'/);
   const info = require('fs').readFileSync(require('path').join(__dirname, '..', 'commands', 'statuscmds.js'), 'utf8');
   assert.match(info, /Likes without an answer/);
 });
