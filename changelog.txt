@@ -1,3 +1,7 @@
+TurboFex v2.1.5 - status skip reasons
+CHANGED IN THE NEXT VERSION
+- NEW (status likes: when the bot leaves a status alone, the console now says why, for example "posted from the bot's own WhatsApp number", "no content", "not a status" or "older than a day". Each reason is shown once per person every 10 minutes, so the console stays quiet)
+
 TurboFex v2.1.4 - statuses that could not be read
 CHANGED IN THE NEXT VERSION
 - FIXED (status likes: when WhatsApp could not decrypt a person's status, it reached the bot without its content and was dropped without a trace, so that person's status was never viewed or liked. A view and a like only need to know who posted it, so these statuses are now viewed and liked too (they cannot be saved, because there is nothing to save). The console shows a warning line for each one)

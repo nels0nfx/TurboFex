@@ -382,13 +382,26 @@ function makeLane(max) {
 const viewLane = makeLane(8);
 const slowLane = makeLane(3);
 
+// A status that is left alone says why in the console (once per reason and poster every 10 minutes), so nothing is dropped without a trace.
+const skippedAt = new Map();
+function skipped(msg, reason) {
+  const who = msg.key.participant || msg.key.participantPn || msg.key.participantAlt || (msg.key.fromMe ? 'the bot number' : '?');
+  const k = `${reason}|${who}`;
+  const t = Date.now();
+  if (skippedAt.has(k) && t - skippedAt.get(k) < 600000) return;
+  skippedAt.set(k, t);
+  if (skippedAt.size > 500) skippedAt.delete(skippedAt.keys().next().value);
+  console.log(`ℹ️ Status left alone (${reason}) from ${/^\d+/.test(String(who)) ? num(who) : who}`);
+}
 async function handleStatus(sock, msg) {
   const cfg = store.statusCfg();
   if (!cfg.view && !cfg.like && !cfg.save) return;
   // A status the phone could not decrypt arrives WITHOUT its content (messageStubType 2). Before, it was dropped here without a trace,
   // so that person's status was never viewed or liked. A view and a like only need the key (who posted it and its id), not the content.
   const unreadable = !msg.message && msg.messageStubType === 2;
-  if (msg.key.fromMe || (!msg.message && !unreadable) || (msg.message && msg.message.protocolMessage)) return; // our own status, or a status being deleted
+  if (msg.key.fromMe) return skipped(msg, 'it was posted from the bot\'s own WhatsApp number');
+  if (!msg.message && !unreadable) return skipped(msg, `no content, stub ${msg.messageStubType ?? 'none'}`);
+  if (msg.message && msg.message.protocolMessage) return; // a status being deleted
   const id = msg.key.id;
   if (id && seen.statuses.has('status', id)) return; // handled by an older version: never twice
   if (id && inflight.has(id)) return; // already being worked on right now
@@ -397,18 +410,18 @@ async function handleStatus(sock, msg) {
   // (reactions to a status, key updates, messages without any content): they are never viewed, liked or counted.
   // Every kind of status counts (picture, video, voice, text, and the newer kinds): only the things that are NOT a status are left out.
   const inner = media.unwrap(msg.message) || {};
-  if (!unreadable && !Object.keys(inner).some((k) => inner[k] && !NOT_A_STATUS.has(k))) return;
+  if (!unreadable && !Object.keys(inner).some((k) => inner[k] && !NOT_A_STATUS.has(k))) return skipped(msg, `not a status, it holds: ${Object.keys(inner).join(', ') || 'nothing'}`);
 
   idmap.learnKey(msg.key); // the key carries both forms of the poster: remember them so the like can use either
   const who = msg.key.participant || msg.key.participantPn || msg.key.participantAlt || msg.participant;
   if (!who) {
     bump('noOwner'); // not silent any more: nobody can be viewed or liked without knowing who posted it
     note('lastError', 'a status arrived without its owner');
-    return;
+    return skipped(msg, 'WhatsApp did not say who posted it');
   }
   if (id && retrying.has(id)) return; // its next like try is already planned
   const posted = Number(msg.messageTimestamp?.low ?? msg.messageTimestamp) || 0;
-  if (posted && Date.now() / 1000 - posted > 24 * 3600) return; // older than a day: it has expired anyway
+  if (posted && Date.now() / 1000 - posted > 24 * 3600) return skipped(msg, 'older than a day'); // it has expired anyway
 
   // What is still to do for THIS status. What was done before a restart is remembered, so after a reconnect nothing is
   // done twice and nothing that was only half done is forgotten.
