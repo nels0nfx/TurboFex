@@ -314,3 +314,33 @@ test('15. a view receipt that is accepted is sent once and readMessages runs', a
   await new Promise((r) => setTimeout(r, 30));
   assert.strictEqual(t.read.length, 1);
 });
+
+// v2.1.4: a status the phone could not decrypt (no content, messageStubType 2) is still viewed and liked
+test('16. an unreadable status (no content) is viewed and liked, counted on its own, and never saved', async () => {
+  setup({ save: true });
+  const b = snap();
+  const { sock, sent } = makeSock();
+  const msg = { key: { remoteJid: 'status@broadcast', id: 'U1', participant: `${lidNo()}@lid`, fromMe: false }, messageStubType: 2, messageTimestamp: now() };
+  await status.handleStatus(sock, msg);
+  assert.ok(await until(() => prog('U1') && prog('U1').l === 1));
+  assert.strictEqual(prog('U1').r.s, 'CONFIRMED');
+  assert.strictEqual(status.stats.unreadable, b.unreadable + 1);
+  assert.strictEqual(status.stats.viewed, b.viewed + 1);
+  assert.strictEqual(status.stats.liked, b.liked + 1);
+  assert.strictEqual(status.stats.saved, b.saved);
+  assert.ok(sent.every((x) => x.key === 'U1'));
+  setup({ save: false });
+});
+test('17. a message without content and without the "could not decrypt" mark is still ignored; newer status kinds count', async () => {
+  setup();
+  const b = snap();
+  const { sock } = makeSock();
+  const empty = { key: { remoteJid: 'status@broadcast', id: 'U2', participant: `${lidNo()}@lid`, fromMe: false }, messageTimestamp: now() };
+  await status.handleStatus(sock, empty);
+  assert.strictEqual(status.stats.seen, b.seen);
+  const odd = post('U3', `${lidNo()}@lid`);
+  odd.message = { contactMessage: { displayName: 'x' } }; // a kind the old list did not know
+  await status.handleStatus(sock, odd);
+  assert.ok(await until(() => prog('U3') && prog('U3').l === 1));
+  assert.strictEqual(status.stats.seen, b.seen + 1);
+});

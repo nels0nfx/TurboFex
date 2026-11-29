@@ -18,12 +18,12 @@ const clockCore = require('../core/clock');
 //   progress  what was already done for each status id { t: time, v: viewed, l: liked, s: saved, n: failed tries }
 //   history   the last interactions (newest last)
 const js = jsonstore.open('status-activity', () => ({ likes: { day: '', count: 0, lastAt: 0 }, totals: {}, progress: {}, history: [], last: null, lastError: null }), { delay: 500 });
-const COUNTERS = ['seen', 'viewed', 'liked', 'saved', 'errors', 'rejected', 'limited', 'unconfirmed', 'failed', 'retried', 'noOwner'];
+const COUNTERS = ['seen', 'viewed', 'liked', 'saved', 'errors', 'rejected', 'limited', 'unconfirmed', 'failed', 'retried', 'noOwner', 'unreadable'];
 const MAX_PROGRESS = 1500;
 const MAX_HISTORY = 200;
 
 const settings = { minimumDelayMs: 0 }; // tests can shorten delays (also retryDelaysMs, ackWaitMs, likeGapMs, retryWaitMs, likeMaxAgeHours)
-const stats = { seen: 0, viewed: 0, liked: 0, saved: 0, errors: 0, rejected: 0, limited: 0, unconfirmed: 0, failed: 0, retried: 0, noOwner: 0, viewMs: null, route: '-', lagSec: null, last: js.data.last || null, lastError: js.data.lastError || null }; // shown by !statusinfo
+const stats = { seen: 0, viewed: 0, liked: 0, saved: 0, errors: 0, rejected: 0, limited: 0, unconfirmed: 0, failed: 0, retried: 0, noOwner: 0, unreadable: 0, viewMs: null, route: '-', lagSec: null, last: js.data.last || null, lastError: js.data.lastError || null }; // shown by !statusinfo
 for (const k of COUNTERS) stats[k] = Number(js.data.totals[k]) || 0; // the totals come back after a restart
 
 // adds one to a counter and saves it
@@ -64,6 +64,8 @@ function progressOf(id) {
   return p;
 }
 const inflight = new Set(); // statuses being handled right now (in this process)
+// things that can arrive on the status channel but are not a status
+const NOT_A_STATUS = new Set(['messageContextInfo', 'senderKeyDistributionMessage', 'reactionMessage', 'encReactionMessage', 'protocolMessage', 'pollUpdateMessage', 'keepInChatMessage', 'messageStubType']);
 
 const rand = (a, b) => (b > a ? a + Math.random() * (b - a) : a);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -383,15 +385,19 @@ const slowLane = makeLane(3);
 async function handleStatus(sock, msg) {
   const cfg = store.statusCfg();
   if (!cfg.view && !cfg.like && !cfg.save) return;
-  if (msg.key.fromMe || !msg.message || msg.message.protocolMessage) return; // our own status, or a status being deleted
+  // A status the phone could not decrypt arrives WITHOUT its content (messageStubType 2). Before, it was dropped here without a trace,
+  // so that person's status was never viewed or liked. A view and a like only need the key (who posted it and its id), not the content.
+  const unreadable = !msg.message && msg.messageStubType === 2;
+  if (msg.key.fromMe || (!msg.message && !unreadable) || (msg.message && msg.message.protocolMessage)) return; // our own status, or a status being deleted
   const id = msg.key.id;
   if (id && seen.statuses.has('status', id)) return; // handled by an older version: never twice
   if (id && inflight.has(id)) return; // already being worked on right now
 
   // Only a real status counts: a picture, a video, a voice note or a text. Other things can arrive on the status channel
   // (reactions to a status, key updates, messages without any content): they are never viewed, liked or counted.
+  // Every kind of status counts (picture, video, voice, text, and the newer kinds): only the things that are NOT a status are left out.
   const inner = media.unwrap(msg.message) || {};
-  if (!(inner.imageMessage || inner.videoMessage || inner.audioMessage || inner.ptvMessage || inner.conversation || inner.extendedTextMessage)) return;
+  if (!unreadable && !Object.keys(inner).some((k) => inner[k] && !NOT_A_STATUS.has(k))) return;
 
   idmap.learnKey(msg.key); // the key carries both forms of the poster: remember them so the like can use either
   const who = msg.key.participant || msg.key.participantPn || msg.key.participantAlt || msg.participant;
@@ -412,7 +418,7 @@ async function handleStatus(sock, msg) {
   const todo = {
     view: (cfg.view || cfg.like) && !prog.v && (prog.n || 0) < 3, // a view or save that failed three times is not tried again
     like: cfg.like && !LIKE_DONE.has(prog.l) && !tooOldToLike && (!prog.r || prog.r.n < LIKE_TRIES),
-    save: cfg.save && !prog.s && (prog.n || 0) < 3,
+    save: cfg.save && !prog.s && (prog.n || 0) < 3 && !unreadable, // there is nothing to save when the content could not be read
   };
   if (!todo.view && !todo.like && !todo.save) return;
   if (id) inflight.add(id);
@@ -424,6 +430,10 @@ async function handleStatus(sock, msg) {
   stats.lagSec = posted ? Math.max(0, Math.round(Date.now() / 1000 - posted)) : null; // how long WhatsApp took to bring it to the bot
   names.learnMessage({ key: { remoteJid: 'status@broadcast', participant: who }, pushName: msg.pushName });
   if (first) bump('seen');
+  if (first && unreadable) {
+    bump('unreadable');
+    console.log(`⚠️ The status of ${num(who)} arrived unreadable (WhatsApp could not decrypt it): it is still viewed and liked.`);
+  }
   note('last', Date.now());
   console.log(`📢 Status from ${num(who)} (${[cfg.view && 'view', cfg.like && 'like', cfg.save && 'save'].filter(Boolean).join(', ')})${first ? '' : ' (finishing what a restart interrupted)'}`);
   const fail = (what, err) => {
