@@ -258,6 +258,7 @@ async function startWhatsApp() {
     });
   }
   ack.installStatusAck(sock); // stops WhatsApp from cutting the connection about every 50 minutes
+  status.watchPackets(sock); // prints a line for every status packet WhatsApp sends (to see where a missing status is lost)
 
   // remember the ids of our own replies so we never answer ourselves
   const rawSend = sock.sendMessage.bind(sock);

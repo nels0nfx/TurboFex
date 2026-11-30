@@ -18,12 +18,12 @@ const clockCore = require('../core/clock');
 //   progress  what was already done for each status id { t: time, v: viewed, l: liked, s: saved, n: failed tries }
 //   history   the last interactions (newest last)
 const js = jsonstore.open('status-activity', () => ({ likes: { day: '', count: 0, lastAt: 0 }, totals: {}, progress: {}, history: [], last: null, lastError: null }), { delay: 500 });
-const COUNTERS = ['seen', 'viewed', 'liked', 'saved', 'errors', 'rejected', 'limited', 'unconfirmed', 'failed', 'retried', 'noOwner', 'unreadable'];
+const COUNTERS = ['seen', 'viewed', 'liked', 'saved', 'errors', 'rejected', 'limited', 'unconfirmed', 'failed', 'retried', 'noOwner', 'unreadable', 'packets'];
 const MAX_PROGRESS = 1500;
 const MAX_HISTORY = 200;
 
 const settings = { minimumDelayMs: 0 }; // tests can shorten delays (also retryDelaysMs, ackWaitMs, likeGapMs, retryWaitMs, likeMaxAgeHours)
-const stats = { seen: 0, viewed: 0, liked: 0, saved: 0, errors: 0, rejected: 0, limited: 0, unconfirmed: 0, failed: 0, retried: 0, noOwner: 0, unreadable: 0, viewMs: null, route: '-', lagSec: null, last: js.data.last || null, lastError: js.data.lastError || null }; // shown by !statusinfo
+const stats = { seen: 0, viewed: 0, liked: 0, saved: 0, errors: 0, rejected: 0, limited: 0, unconfirmed: 0, failed: 0, retried: 0, noOwner: 0, unreadable: 0, packets: 0, viewMs: null, route: '-', lagSec: null, last: js.data.last || null, lastError: js.data.lastError || null }; // shown by !statusinfo
 for (const k of COUNTERS) stats[k] = Number(js.data.totals[k]) || 0; // the totals come back after a restart
 
 // adds one to a counter and saves it
@@ -627,4 +627,18 @@ async function handleStatus(sock, msg) {
 
 const likeToday = () => (likeDay.day === dayKey() ? likeDay.count : 0);
 
-module.exports = { saveStatus, handleStatus, settings, stats, markViewed, likeStatus, likeToday, history, store: js, progressOf, LIKE_TRIES };
+// Prints a line the moment WhatsApp SENDS a status packet to the bot, before anything is decrypted, checked or skipped.
+// If a status never shows this line, WhatsApp did not send it to this device at all (nothing the bot can do);
+// if it shows this line but nothing after it, the status was lost on its way through the library.
+function watchPackets(sock) {
+  if (!sock || !sock.ws || typeof sock.ws.on !== 'function') return;
+  sock.ws.on('CB:message', (node) => {
+    try {
+      const a = node && node.attrs;
+      if (!a || a.from !== 'status@broadcast') return;
+      bump('packets');
+      console.log(`📥 WhatsApp sent a status packet (from ${num(a.participant || a.participant_pn || a.participant_lid || '?')}, ${a.offline ? 'it was waiting offline' : 'live'})`);
+    } catch (err) { /* only a diagnostic line */ }
+  });
+}
+module.exports = { watchPackets, saveStatus, handleStatus, settings, stats, markViewed, likeStatus, likeToday, history, store: js, progressOf, LIKE_TRIES };

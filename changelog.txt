@@ -1,3 +1,11 @@
+TurboFex v2.1.7 - stays offline
+CHANGED IN THE NEXT VERSION
+- FIXED (the bot showed as online all the time even with Always online OFF: WhatsApp can ignore the offline signal right after connecting, so it is now sent again after 3 seconds, 15 seconds, 1 minute, and then every 2 minutes. It never interrupts a typing indicator)
+
+TurboFex v2.1.6 - status packet line
+CHANGED IN THE NEXT VERSION
+- NEW (status likes: the console now prints a line the moment WhatsApp sends a status to the bot, before anything is checked. If a status never shows this line, WhatsApp did not send it to the bot at all)
+
 TurboFex v2.1.5 - status skip reasons
 CHANGED IN THE NEXT VERSION
 - NEW (status likes: when the bot leaves a status alone, the console now says why, for example "posted from the bot's own WhatsApp number", "no content", "not a status" or "older than a day". Each reason is shown once per person every 10 minutes, so the console stays quiet)

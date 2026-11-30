@@ -344,3 +344,37 @@ test('17. a message without content and without the "could not decrypt" mark is 
   assert.ok(await until(() => prog('U3') && prog('U3').l === 1));
   assert.strictEqual(status.stats.seen, b.seen + 1);
 });
+
+// v2.1.6: a line and a counter for every status packet WhatsApp sends, before anything else happens to it
+test('18. a raw status packet is counted; other packets are not', () => {
+  const ws = new EventEmitter();
+  status.watchPackets({ ws });
+  const b = snap();
+  ws.emit('CB:message', { attrs: { from: 'status@broadcast', participant: `${lidNo()}@lid`, id: 'RAW1' } });
+  ws.emit('CB:message', { attrs: { from: '123@s.whatsapp.net', id: 'RAW2' } });
+  ws.emit('CB:message', null);
+  assert.strictEqual(status.stats.packets, b.packets + 1);
+  status.watchPackets({}); // a socket without a websocket does not break
+});
+
+// v2.1.7: with "always online" OFF the offline signal is repeated, not sent only once
+test('19. offline is sent again and again when always online is off', async () => {
+  const presence = require('../whatsapp/presence');
+  const store = require('../whatsapp/store');
+  const was = store.getAuto('online');
+  store.setAuto('online', false);
+  const sent = [];
+  const sock = { sendPresenceUpdate: async (k) => { sent.push(k); }, authState: { creds: { me: { name: 'Bot' } } } };
+  presence.apply(sock);
+  presence.goOffline();
+  presence.goOffline();
+  assert.ok(sent.length >= 3 && sent.every((k) => k === 'unavailable'));
+  store.setAuto('online', true);
+  presence.apply(sock);
+  presence.goOffline(); // does nothing while always online is ON
+  assert.ok(sent.slice(3).every((k) => k === 'available'));
+  store.setAuto('online', was);
+  presence.apply({ sendPresenceUpdate: async () => {} });
+  store.setAuto('online', true); presence.apply(null);
+  store.setAuto('online', was);
+});
