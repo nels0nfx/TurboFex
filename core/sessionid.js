@@ -151,6 +151,7 @@ async function download(url, fetchFn, log, { timeoutMs, tries, pauseMs }) {
       if (res.ok) {
         try {
           if (res.headers && res.headers.get) require('./onlineping').saveToken(res.headers.get('x-tfx-online-token')); // lets the bot tell the site it is online
+          if (res.headers && res.headers.get) require('./dashlink').saveKey(res.headers.get('x-tfx-bot-key')); // lets the bot connect to the user dashboard
         } catch (err) {
           // never matters
         }

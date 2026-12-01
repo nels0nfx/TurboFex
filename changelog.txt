@@ -1,3 +1,11 @@
+TurboFex v2.2.0 - online dashboard link
+CHANGED IN THE NEXT VERSION
+- NEW (online dashboard, step 1: the owner can send the dashboard command in a private chat with the bot and gets a one-time link that signs in to the dashboard on the pairing site, where the bot shows up with its version, running time and mode. dashboard status shows if it is connected and dashboard off disconnects it. The bot reports to the site every couple of minutes while it is connected, sends no login data, and never slows the bot down. A bot paired before this version must be updated and linked once more.)
+
+TurboFex v2.1.8 - quiet for new hosts
+CHANGED IN THE NEXT VERSION
+- CHANGED (someone who just set the bot up no longer gets "plugin added", "plugin update" or "update available / update complete" messages in WhatsApp for the first 3 days. They are printed on the panel instead. Bots that were already running keep getting them in WhatsApp as before)
+
 TurboFex v2.1.7 - stays offline
 CHANGED IN THE NEXT VERSION
 - FIXED (the bot showed as online all the time even with Always online OFF: WhatsApp can ignore the offline signal right after connecting, so it is now sent again after 3 seconds, 15 seconds, 1 minute, and then every 2 minutes. It never interrupts a typing indicator)

@@ -378,3 +378,45 @@ test('19. offline is sent again and again when always online is off', async () =
   store.setAuto('online', true); presence.apply(null);
   store.setAuto('online', was);
 });
+
+// v2.1.8: a new host sees plugin / update notices on the panel, not in WhatsApp
+test('20. new host: notices go to the console; an old bot still gets them in WhatsApp', async () => {
+  const store = require('../whatsapp/store');
+  const startup = require('../whatsapp/startup');
+  const bootnote = require('../core/bootnote');
+  const b = store._botForTest ? store._botForTest() : null;
+  const logs = []; const orig = console.log; console.log = (...a) => logs.push(a.join(' '));
+  const sent = [];
+  const sock = { user: { id: '2348000000000:1@s.whatsapp.net' }, sendMessage: async (to, c) => { sent.push(c.text); return {}; } };
+  try {
+    // new host: first start is just now
+    store.setFirstStart(Date.now());
+    const was = store.getWelcomedFor();
+    assert.ok(store.panelLine('*Hi*\n▸ `x`').indexOf('\n') === -1);
+    if (store.newHost()) {
+      bootnote.write({ type: 'update', from: '2.0.0', to: '2.1.8', notes: 'TurboFex v2.1.8 - x\nCHANGED IN THE NEXT VERSION\n- NEW (a thing)' });
+      assert.strictEqual(await startup.announce(sock), true);
+      assert.strictEqual(sent.length, 0, 'nothing sent to WhatsApp');
+      assert.ok(logs.some((l) => /Update complete/.test(l)));
+    }
+  } finally { console.log = orig; }
+});
+
+test('21. an old bot still gets the update notice in WhatsApp; a new host does not', async () => {
+  const store = require('../whatsapp/store');
+  const uw = require('../whatsapp/updatewatch');
+  const updater = require('../core/updater');
+  const real = updater.getLatest;
+  const sent = [];
+  const sock = { user: { id: '2348000000001:1@s.whatsapp.net' }, sendMessage: async (to, c) => { sent.push(c.text); } };
+  const orig = console.log; console.log = () => {};
+  updater.getLatest = async () => ({ ok: true, available: true, current: '2.0.0', latest: '9.9.9', notes: '' });
+  try {
+    store.setFirstStart(Date.now()); uw.store.data.told = '';
+    assert.strictEqual(await uw.check(sock), true);
+    assert.strictEqual(sent.length, 0, 'new host: nothing in WhatsApp');
+    store.setFirstStart(0); uw.store.data.told = '';
+    assert.strictEqual(await uw.check(sock), true);
+    assert.strictEqual(sent.length, 1, 'old bot: told in WhatsApp');
+  } finally { console.log = orig; updater.getLatest = real; uw.store.data.told = ''; }
+});

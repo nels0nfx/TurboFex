@@ -119,6 +119,12 @@ async function claim(id) {
         fs.mkdirSync(data, { recursive: true });
         fs.writeFileSync(path.join(data, 'online-token.txt'), token + '\n');
       }
+      const dashKey = res.headers.get('x-tfx-bot-key');   // lets the bot connect to the user dashboard (see core/dashlink.js)
+      if (dashKey && /^[a-f0-9]{16}\.[a-f0-9]{32}$/i.test(dashKey)) {
+        const data = path.resolve(ROOT, process.env.TURBOFEX_DATA || 'data');
+        fs.mkdirSync(data, { recursive: true });
+        fs.writeFileSync(path.join(data, 'dash-key.txt'), dashKey.toLowerCase() + '\n');
+      }
       return 'ok';
     } catch (err) {
       last = 'offline';

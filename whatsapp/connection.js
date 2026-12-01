@@ -359,6 +359,12 @@ async function startWhatsApp() {
       } catch (err) {
         // never matters
       }
+      try {
+        require('../core/dashlink').start(); // reports to the user dashboard every few minutes while connected (best effort)
+      } catch (err) {
+        // never matters
+      }
+      try { store.newHost(); } catch (err) { /* only marks when this bot was first started */ }
       scheduler.start(sock);
       Promise.resolve()
         .then(() => require('../core/plugins').start(sock))
@@ -426,6 +432,7 @@ async function startWhatsApp() {
     }
 
     if (connection === 'close') {
+      try { require('../core/dashlink').stop(); } catch (err) { /* never matters */ }
       updatewatch.stop();
       scheduler.stop();
       try {

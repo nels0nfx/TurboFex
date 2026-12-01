@@ -87,6 +87,7 @@ test('the owner is told once per version, and again only for a newer one', async
   const real = updater.getLatest;
   const sent = [];
   const sock = { user: { id: '27899999999:1@s.whatsapp.net' }, sendMessage: async (to, c) => { sent.push(c.text); } };
+  require('../whatsapp/store').setFirstStart(0); // an old bot: it is told in WhatsApp
   uw.store.data.told = '';
   updater.getLatest = async () => ({ ok: true, available: true, current: '1.0.1', latest: '1.0.3', notes: LOG });
   try {

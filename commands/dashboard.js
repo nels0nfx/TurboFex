@@ -1,0 +1,27 @@
+const dash = require('../core/dashlink');
+
+module.exports = {
+  name: 'dashboard',
+  category: 'owner',
+  description: 'Open your online dashboard (sign-in link, sent here in private): dashboard / dashboard off / dashboard status',
+  realOwnerOnly: true,
+  noReact: true,
+  async run({ args, reply, prefix, isGroup, config }) {
+    const choice = (args[0] || '').toLowerCase();
+    if (isGroup) return reply('🔐 *Please use this in a private chat with me.*\n▸ Your sign-in link must not be shown in a group.');
+    if (choice === 'status') {
+      return reply(`🔐 *Dashboard*\n${dash.getKey() ? '▸ *Status:* Connected' : '▸ *Status:* Not connected'}\n▸ *Open it:* \`${prefix}dashboard\``);
+    }
+    if (choice === 'off') {
+      const r = await dash.unlink(config);
+      if (!r.ok && r.why === 'nokey') return reply('🔐 *The dashboard is not connected.*\n▸ Nothing to switch off.');
+      return reply('✅ *Dashboard disconnected.*\n▸ To connect again, link your number once more on the pairing site.');
+    }
+    const r = await dash.link(config);
+    if (r.ok) return reply(`🔐 *Your dashboard*\n▸ *Open:* ${r.url}\n▸ _The link works once and expires in ${r.minutes} min. Keep it to yourself._`);
+    if (r.why === 'nokey') return reply(`⚠️ *Your dashboard is not connected yet.*\n▸ Update the bot, link your number once more on the pairing site, then send \`${prefix}dashboard\` again.`);
+    if (r.why === 'closed') return reply('⚠️ *The dashboard is not open yet.*\n▸ Please try again later.');
+    if (r.why === 'busy') return reply(`⚠️ *Too many tries.*\n▸ Wait a moment and send \`${prefix}dashboard\` again.`);
+    return reply(`⚠️ *I could not reach the dashboard right now.*\n▸ Try again shortly: \`${prefix}dashboard\``);
+  },
+};
