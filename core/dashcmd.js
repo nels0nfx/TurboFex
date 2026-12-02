@@ -32,7 +32,7 @@ function forget() { try { require('./dashgroups').forget(); } catch (err) { /* o
 function verify(c, botId, offset = 0, now = Date.now()) {
   const site = readJson(SITE_FILE());
   if (!site.pub) return { ok: false, why: 'nokey' };
-  if (!c || typeof c.p !== 'string' || typeof c.s !== 'string' || c.p.length > 2000) return { ok: false, why: 'bad' };
+  if (!c || typeof c.p !== 'string' || typeof c.s !== 'string' || c.p.length > 8000) return { ok: false, why: 'bad' };
   let good = false;
   try { good = crypto.verify(null, Buffer.from(c.p), crypto.createPublicKey({ key: Buffer.concat([SPKI, Buffer.from(site.pub, 'base64')]), format: 'der', type: 'spki' }), Buffer.from(c.s, 'base64')); } catch (err) { good = false; }
   if (!good) return { ok: false, why: 'signature' };

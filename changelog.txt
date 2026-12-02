@@ -1,3 +1,7 @@
+TurboFex v2.2.3 - more group controls on the dashboard
+CHANGED IN THE NEXT VERSION
+- NEW (online dashboard, step 4: a group's page now also has Members (other bots, mass tagging, verification, introduction, promotion notices), Media rules, Rules and warnings, Automation and Engagement (levels and slow mode), and the link filters cover group mentions and group status posts. These only change settings the bot already has. The bot checks every value as before and tells the owner here when a strict setting is switched on. Longer texts, such as the group rules, can be saved from the dashboard.)
+
 TurboFex v2.2.2 - manage your groups from the dashboard
 CHANGED IN THE NEXT VERSION
 - NEW (online dashboard, step 3: the owner can now open any group the bot is in from the dashboard and change its welcome and goodbye messages, link and banned-word filters, and spam and raid protection. The dashboard only sees the group name and size, never the members or their numbers, and the bot checks every value before saving it. A change made in WhatsApp shows on the dashboard too. The bot tells the owner here when a strict setting (removing people or locking the group) is switched on from the dashboard. The owner can hide all groups, or one group, from the dashboard with the dashboard command followed by groups.)

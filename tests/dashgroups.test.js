@@ -79,7 +79,7 @@ test('bad values change nothing at all', async () => {
     { antilinkMode: 'ban' }, { antilinkMode: 5 }, { antispamLimit: 1 }, { antispamLimit: 31 }, { antispamLimit: 5.5 }, { antispamLimit: '5' },
     { antiraid: 'delete' }, { welcome: 'yes' }, { welcomeText: 'x'.repeat(501) }, { welcomeText: 5 }, { badWords: 'spam' }, { badWords: ['a'] },
     { badWords: ['x'.repeat(31)] }, { badWords: Array.from({ length: 51 }, (_, i) => 'word' + i) }, { badWords: [5] },
-    { rank: true }, { __proto__x: 1 }, { constructor: 1 }, { toString: 1 }, { rules: 'hi' },
+    { nothing: true }, { __proto__x: 1 }, { constructor: 1 }, { toString: 1 }, { antilink: true },
   ];
   for (const set of bad) {
     const r = await H['group.set']({ h: hOf(B), set: { welcome: true, ...set } }, env());
@@ -125,7 +125,7 @@ test('every manifest field is a real, safe setting', () => {
     assert.ok(!ids.has(m.id)); ids.add(m.id);
     for (const f of m.fields) {
       assert.ok(['toggle', 'select', 'number', 'text', 'words'].includes(f.type));
-      assert.ok(Object.prototype.hasOwnProperty.call(store.getGroup(A), f.key) || f.key.endsWith('Text'), f.key);
+      assert.ok(f.get || Object.prototype.hasOwnProperty.call(store.getGroup(A), f.key) || f.key.endsWith('Text'), f.key);
     }
   }
   assert.ok(JSON.stringify(dg.MANIFEST).length < 6000);
@@ -155,4 +155,56 @@ test('the new texts are translated in every language and keep their {} parts', (
     }
   }
   assert.ok(typeof i18n.translate('✅ *Hidden:* Work') === 'string');
+});
+
+// ---------- v2.2.3: more modules ----------
+test('media rules, intro, rules, warn limit, levels and slow mode change the real settings', async () => {
+  const r = await H['group.set']({ h: hOf(A), set: { mediaSticker: true, mediaVideo: true, introOn: true, introText: 'Tell us about you', rules: 'Be kind', warnLimit: 5, rank: true, slowmode: 10, autosticker: true, birthdays: true, captcha: true, captchaSeconds: 90, pdm: true, antitagLimit: 4 } }, env());
+  assert.strictEqual(r.ok, true, JSON.stringify(r));
+  const g = store.getGroup(A);
+  assert.strictEqual(g.antimedia.sticker, true); assert.strictEqual(g.antimedia.video, true); assert.ok(!g.antimedia.image);
+  assert.strictEqual(g.intro.on, true); assert.strictEqual(g.intro.text, 'Tell us about you');
+  assert.strictEqual(g.rules, 'Be kind'); assert.strictEqual(g.warnLimit, 5); assert.strictEqual(store.getLimit(A), 5);
+  assert.strictEqual(g.rank, true); assert.strictEqual(g.slowmode, 10); assert.strictEqual(g.autosticker, true); assert.strictEqual(g.birthdays, true);
+  assert.strictEqual(g.captcha, true); assert.strictEqual(g.captchaSeconds, 90); assert.strictEqual(g.pdm, true); assert.strictEqual(g.antitagLimit, 4);
+  assert.strictEqual(r.data.values.mediaSticker, true); assert.strictEqual(r.data.values.mediaImage, false);
+  assert.strictEqual(r.data.values.introText, 'Tell us about you'); assert.strictEqual(r.data.values.warnLimit, 5);
+  await H['group.set']({ h: hOf(A), set: { rules: '', introText: '', mediaSticker: false, slowmode: 0 } }, env());
+  const x = store.getGroup(A);
+  assert.strictEqual(x.rules, null); assert.strictEqual(x.intro.text, null); assert.strictEqual(x.antimedia.sticker, false); assert.strictEqual(x.slowmode, 0);
+});
+
+test('values the commands would refuse are refused here too', async () => {
+  const before = JSON.stringify(store.getGroup(B));
+  for (const set of [{ slowmode: 1 }, { slowmode: 3601 }, { warnLimit: 0 }, { warnLimit: 21 }, { captchaSeconds: 29 }, { captchaSeconds: 3601 }, { antitagLimit: 1 }, { antitagLimit: 51 }, { introText: 'x'.repeat(901) }, { rules: 'x'.repeat(2001) }, { mediaImage: 'yes' }, { antibotMode: 'lock' }]) {
+    assert.strictEqual((await H['group.set']({ h: hOf(B), set }, env())).ok, false, JSON.stringify(set));
+  }
+  assert.strictEqual(JSON.stringify(store.getGroup(B)), before);
+});
+
+test('kick modes of the new filters tell the owner too', async () => {
+  sent.length = 0;
+  await H['group.set']({ h: hOf(B), set: { antibotMode: 'kick', antitagMode: 'kick', antigmMode: 'warn' } }, env());
+  assert.strictEqual(sent.length, 1);
+  assert.ok(sent[0].includes('other bots: kick') && sent[0].includes('mass tagging: kick') && !sent[0].includes('group mentions'));
+});
+
+test('the manifest stays small and every module has fields (except the overview)', () => {
+  assert.ok(JSON.stringify(dg.MANIFEST).length < 8000);
+  assert.deepStrictEqual(dg.MANIFEST.modules.map((m) => m.id).sort(), ['automation', 'engagement', 'filters', 'media', 'members', 'overview', 'rules', 'spam', 'welcome']);
+  for (const m of dg.MANIFEST.modules) if (m.id !== 'overview') assert.ok(m.fields.length > 0);
+  assert.ok(dg.MANIFEST.modules.length <= 12);
+});
+
+test('a long signed command (long rules text) is accepted by the bot', () => {
+  const dashcmd = require('../core/dashcmd');
+  const crypto = require('crypto');
+  const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
+  const pub = publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('base64');
+  assert.strictEqual(dashcmd.pin(pub), 'ok');
+  const p = JSON.stringify({ b: 'a'.repeat(16), s: Date.now(), i: 'x', t: 'group.set', a: { h: hOf(A), set: { rules: 'r'.repeat(2000) } }, x: Date.now() + 60000 });
+  assert.ok(p.length > 2000);
+  const v = dashcmd.verify({ p, s: crypto.sign(null, Buffer.from(p), privateKey).toString('base64') }, 'a'.repeat(16));
+  assert.strictEqual(v.ok, true);
+  dashcmd.forget();
 });
