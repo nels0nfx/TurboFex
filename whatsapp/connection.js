@@ -360,7 +360,7 @@ async function startWhatsApp() {
         // never matters
       }
       try {
-        require('../core/dashlink').start(); // reports to the user dashboard every few minutes while connected (best effort)
+        require('../core/dashlink').start(undefined, undefined, { sock }); // reports to the user dashboard and takes its signed commands while connected (best effort)
       } catch (err) {
         // never matters
       }

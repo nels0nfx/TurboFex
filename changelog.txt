@@ -1,3 +1,7 @@
+TurboFex v2.2.1 - control the bot from the online dashboard
+CHANGED IN THE NEXT VERSION
+- NEW (online dashboard, step 2: from the dashboard on the pairing site the owner can now see how the bot is doing, check for and install updates, restart it and change a few settings (who can use the bot, command symbol, language, automatic updates, calls and link previews). Every change is signed by the site and checked by the bot, and the bot tells the owner here each time. The owner can switch it all off with the dashboard command followed by remote off, and also get a sign-in code here when signing in with the phone number. The bot only ever asks the site for work; nothing can reach it from outside, and nothing private is sent.)
+
 TurboFex v2.2.0 - online dashboard link
 CHANGED IN THE NEXT VERSION
 - NEW (online dashboard, step 1: the owner can send the dashboard command in a private chat with the bot and gets a one-time link that signs in to the dashboard on the pairing site, where the bot shows up with its version, running time and mode. dashboard status shows if it is connected and dashboard off disconnects it. The bot reports to the site every couple of minutes while it is connected, sends no login data, and never slows the bot down. A bot paired before this version must be updated and linked once more.)

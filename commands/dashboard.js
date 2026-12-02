@@ -1,16 +1,23 @@
 const dash = require('../core/dashlink');
+const dashcmd = require('../core/dashcmd');
 
 module.exports = {
   name: 'dashboard',
   category: 'owner',
-  description: 'Open your online dashboard (sign-in link, sent here in private): dashboard / dashboard off / dashboard status',
+  description: 'Open your online dashboard (sign-in link, sent here in private): dashboard / dashboard remote on / off / dashboard off / dashboard status',
   realOwnerOnly: true,
   noReact: true,
   async run({ args, reply, prefix, isGroup, config }) {
     const choice = (args[0] || '').toLowerCase();
     if (isGroup) return reply('🔐 *Please use this in a private chat with me.*\n▸ Your sign-in link must not be shown in a group.');
     if (choice === 'status') {
-      return reply(`🔐 *Dashboard*\n${dash.getKey() ? '▸ *Status:* Connected' : '▸ *Status:* Not connected'}\n▸ *Open it:* \`${prefix}dashboard\``);
+      return reply(`🔐 *Dashboard*\n${dash.getKey() ? '▸ *Status:* Connected' : '▸ *Status:* Not connected'}\n${dashcmd.remoteOn() ? '▸ *Remote control:* On' : '▸ *Remote control:* Off'}\n▸ *Open it:* \`${prefix}dashboard\``);
+    }
+    if (choice === 'remote') {
+      const word = (args[1] || '').toLowerCase();
+      if (word === 'on') { dashcmd.setRemote(true); return reply('✅ *Remote control is on.*\n▸ Your dashboard can show status, update, restart and change a few settings. You are told here every time.'); }
+      if (word === 'off') { dashcmd.setRemote(false); return reply('✅ *Remote control is off.*\n▸ The dashboard can no longer change this bot. Sign-in codes still arrive here.'); }
+      return reply(`🔐 *Remote control*\n${dashcmd.remoteOn() ? '▸ *Remote control:* On' : '▸ *Remote control:* Off'}\n▸ *Change it:* \`${prefix}dashboard remote on\` or \`${prefix}dashboard remote off\``);
     }
     if (choice === 'off') {
       const r = await dash.unlink(config);
