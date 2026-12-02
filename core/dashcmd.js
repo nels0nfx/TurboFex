@@ -26,7 +26,7 @@ function pin(pub) {
 }
 const remoteOn = () => readJson(REMOTE_FILE()).on !== false;
 const setRemote = (on) => writeJson(REMOTE_FILE(), { on: !!on });
-function forget() { for (const f of [SITE_FILE(), REMOTE_FILE()]) { try { fs.rmSync(f, { force: true }); } catch (err) { /* ok */ } } }
+function forget() { try { require('./dashgroups').forget(); } catch (err) { /* ok */ } for (const f of [SITE_FILE(), REMOTE_FILE()]) { try { fs.rmSync(f, { force: true }); } catch (err) { /* ok */ } } }
 
 // checks one command { p, s }: returns { ok: true, cmd } or { ok: false, why }
 function verify(c, botId, offset = 0, now = Date.now()) {
@@ -117,6 +117,7 @@ const HANDLERS = {
     await tell(env, ['🔐 *Dashboard: settings changed*', `▸ *Changed:* ${changed}`, stop(prefixOf())].join('\n'));
     return { ok: true, data: { applied: keys } };
   },
+  ...require('./dashgroups').HANDLERS,
   async 'signin.code'(a, env) {
     if (!/^\d{6}$/.test(String(a.code || ''))) return { ok: false, error: 'Bad code.' };
     const sent = await tell(env, ['🔐 *Your sign-in code*', `▸ *Code:* ${a.code}`, '▸ _Valid for 10 min. Not you? Ignore this message._'].join('\n'));
@@ -134,7 +135,7 @@ async function execute(c, env) {
   if (!handler) { await send({ ok: false, error: 'This bot does not know that action.' }); return { ran: false, why: 'unknown' }; }
   if (type !== 'signin.code' && !remoteOn()) { await send({ ok: false, error: 'Remote control is switched off on the bot.' }); return { ran: false, why: 'off' }; }
   let out;
-  try { out = await handler(args, { ...env, post: (r) => send(r) }); } catch (err) { out = { ok: false, error: 'The bot could not do that.' }; }
+  try { out = await handler(args, { ...env, post: (r) => send(r), tell: (t) => tell(env, t) }); } catch (err) { out = { ok: false, error: 'The bot could not do that.' }; }
   if (out) await send(out);
   return { ran: true, type };
 }

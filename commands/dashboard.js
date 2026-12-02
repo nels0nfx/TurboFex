@@ -7,7 +7,7 @@ module.exports = {
   description: 'Open your online dashboard (sign-in link, sent here in private): dashboard / dashboard remote on / off / dashboard off / dashboard status',
   realOwnerOnly: true,
   noReact: true,
-  async run({ args, reply, prefix, isGroup, config }) {
+  async run({ args, reply, prefix, isGroup, config, sock }) {
     const choice = (args[0] || '').toLowerCase();
     if (isGroup) return reply('🔐 *Please use this in a private chat with me.*\n▸ Your sign-in link must not be shown in a group.');
     if (choice === 'status') {
@@ -18,6 +18,22 @@ module.exports = {
       if (word === 'on') { dashcmd.setRemote(true); return reply('✅ *Remote control is on.*\n▸ Your dashboard can show status, update, restart and change a few settings. You are told here every time.'); }
       if (word === 'off') { dashcmd.setRemote(false); return reply('✅ *Remote control is off.*\n▸ The dashboard can no longer change this bot. Sign-in codes still arrive here.'); }
       return reply(`🔐 *Remote control*\n${dashcmd.remoteOn() ? '▸ *Remote control:* On' : '▸ *Remote control:* Off'}\n▸ *Change it:* \`${prefix}dashboard remote on\` or \`${prefix}dashboard remote off\``);
+    }
+    if (choice === 'groups') {
+      const dg = require('../core/dashgroups');
+      const word = (args[1] || '').toLowerCase();
+      if (word === 'on') { dg.setOn(true); return reply('✅ *Groups are shown on your dashboard.*\n▸ Only group names and sizes are shared, never members.'); }
+      if (word === 'off') { dg.setOn(false); return reply('✅ *Groups are hidden from your dashboard.*'); }
+      if (word === 'hide' || word === 'show') {
+        const text = args.slice(2).join(' ');
+        if (!text) return reply(`⚠️ *Which group?*\n▸ Example: \`${prefix}dashboard groups hide Family\``);
+        let hit = null;
+        try { hit = await require('../whatsapp/groups').resolve(sock, text); } catch (err) { hit = null; }
+        if (!hit) return reply('⚠️ *I could not find exactly one group with that name.*\n▸ Use more of the name.');
+        dg.setHidden(hit.jid, word === 'hide');
+        return reply(word === 'hide' ? `✅ *Hidden:* ${hit.name}` : `✅ *Shown:* ${hit.name}`);
+      }
+      return reply(`🔐 *Groups on the dashboard*\n${dg.isOn() ? '▸ *Shown:* Yes' : '▸ *Shown:* No'}\n▸ *Hidden groups:* ${dg.hiddenList().length}\n▸ *Change it:* \`${prefix}dashboard groups on\`, \`off\`, \`hide <name>\` or \`show <name>\``);
     }
     if (choice === 'off') {
       const r = await dash.unlink(config);
