@@ -15,7 +15,7 @@ const env = { tell: async (t) => { sent.push(t); return true; } };
 test('owner.get gives the manifest and the real values, no functions and no keys', async () => {
   const r = await H['owner.get']({}, env);
   assert.strictEqual(r.ok, true);
-  assert.deepStrictEqual(r.data.manifest.modules.map((m) => m.id), ['status', 'behaviour']);
+  assert.deepStrictEqual(r.data.manifest.modules.map((m) => m.id), ['status', 'chatbot', 'behaviour']);
   assert.ok(!JSON.stringify(r.data.manifest).includes('function'));
   assert.strictEqual(r.data.values.statusView, false);
   assert.strictEqual(r.data.values.cmdReact, 'on');
