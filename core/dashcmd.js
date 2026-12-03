@@ -26,7 +26,7 @@ function pin(pub) {
 }
 const remoteOn = () => readJson(REMOTE_FILE()).on !== false;
 const setRemote = (on) => writeJson(REMOTE_FILE(), { on: !!on });
-function forget() { try { require('./dashgroups').forget(); } catch (err) { /* ok */ } for (const f of [SITE_FILE(), REMOTE_FILE()]) { try { fs.rmSync(f, { force: true }); } catch (err) { /* ok */ } } }
+function forget() { try { require('./dashgroups').forget(); require('../whatsapp/modlog').forget(); } catch (err) { /* ok */ } for (const f of [SITE_FILE(), REMOTE_FILE()]) { try { fs.rmSync(f, { force: true }); } catch (err) { /* ok */ } } }
 
 // checks one command { p, s }: returns { ok: true, cmd } or { ok: false, why }
 function verify(c, botId, offset = 0, now = Date.now()) {

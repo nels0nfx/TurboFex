@@ -191,8 +191,8 @@ test('kick modes of the new filters tell the owner too', async () => {
 
 test('the manifest stays small and every module has fields (except the overview)', () => {
   assert.ok(JSON.stringify(dg.MANIFEST).length < 8000);
-  assert.deepStrictEqual(dg.MANIFEST.modules.map((m) => m.id).sort(), ['automation', 'engagement', 'filters', 'media', 'members', 'overview', 'rules', 'spam', 'welcome']);
-  for (const m of dg.MANIFEST.modules) if (m.id !== 'overview') assert.ok(m.fields.length > 0);
+  assert.deepStrictEqual(dg.MANIFEST.modules.map((m) => m.id).sort(), ['activity', 'automation', 'engagement', 'filters', 'media', 'members', 'overview', 'rules', 'spam', 'welcome']);
+  for (const m of dg.MANIFEST.modules) if (m.id !== 'overview' && !m.feed) assert.ok(m.fields.length > 0);
   assert.ok(dg.MANIFEST.modules.length <= 12);
 });
 

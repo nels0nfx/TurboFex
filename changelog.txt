@@ -1,3 +1,7 @@
+TurboFex v2.2.5 - activity of your groups on the dashboard
+CHANGED IN THE NEXT VERSION
+- NEW (online dashboard, step 6: a group's page has an Activity tab showing what the protections did lately: messages deleted, members warned or removed, and the rule that applied. It never stores who it was, it is only kept while the dashboard is linked, it keeps 30 days at most, and it is deleted when you unlink the dashboard.)
+
 TurboFex v2.2.4 - bot settings on the dashboard
 CHANGED IN THE NEXT VERSION
 - NEW (online dashboard, step 5: the owner can now change the bot's status settings (view, like, the like emojis, the daily limit, saving) and how the bot answers (reactions on commands, the message after a restart, offering a fix for a mistyped command) from the dashboard. Only settings the bot already has are offered, and keys or passwords are never shown or changed there. The bot checks every value, and tells the owner here about each change.)
