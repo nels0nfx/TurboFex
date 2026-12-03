@@ -1,3 +1,7 @@
+TurboFex v2.2.4 - bot settings on the dashboard
+CHANGED IN THE NEXT VERSION
+- NEW (online dashboard, step 5: the owner can now change the bot's status settings (view, like, the like emojis, the daily limit, saving) and how the bot answers (reactions on commands, the message after a restart, offering a fix for a mistyped command) from the dashboard. Only settings the bot already has are offered, and keys or passwords are never shown or changed there. The bot checks every value, and tells the owner here about each change.)
+
 TurboFex v2.2.3 - more group controls on the dashboard
 CHANGED IN THE NEXT VERSION
 - NEW (online dashboard, step 4: a group's page now also has Members (other bots, mass tagging, verification, introduction, promotion notices), Media rules, Rules and warnings, Automation and Engagement (levels and slow mode), and the link filters cover group mentions and group status posts. These only change settings the bot already has. The bot checks every value as before and tells the owner here when a strict setting is switched on. Longer texts, such as the group rules, can be saved from the dashboard.)

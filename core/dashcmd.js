@@ -118,6 +118,7 @@ const HANDLERS = {
     return { ok: true, data: { applied: keys } };
   },
   ...require('./dashgroups').HANDLERS,
+  ...require('./dashowner').HANDLERS,
   async 'signin.code'(a, env) {
     if (!/^\d{6}$/.test(String(a.code || ''))) return { ok: false, error: 'Bad code.' };
     const sent = await tell(env, ['🔐 *Your sign-in code*', `▸ *Code:* ${a.code}`, '▸ _Valid for 10 min. Not you? Ignore this message._'].join('\n'));
