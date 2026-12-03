@@ -42,7 +42,7 @@ test('the store is read from the pair site first; a site that is down or not tru
   tool.add(src, reg);
   registry._test.reset(); registry._test.setKey(tool.publicPem());
   const realGet = safefetch.get; const asked = [];
-  const SITE = 'https://turbofex-pair.onrender.com/registry/', GH = registry.BASE;
+  const SITE = 'https://turbofex.duckdns.org/registry/', GH = registry.BASE;
   const serveFrom = (prefix, ok) => async (url) => { asked.push(url); if (!url.startsWith(prefix) || !ok) throw new Error('down'); const f = path.join(reg, url.slice(prefix.length)); if (!fs.existsSync(f)) return { status: 404, body: Buffer.alloc(0) }; return { status: 200, body: fs.readFileSync(f) }; };
   try {
     safefetch.get = async (url, o) => (url.startsWith(SITE) ? serveFrom(SITE, true)(url) : serveFrom(GH, false)(url));

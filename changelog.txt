@@ -1,3 +1,7 @@
+TurboFex v2.2.10 - new pairing site address
+CHANGED IN THE NEXT VERSION
+- CHANGED (the pairing and dashboard site moved to a new address: https://turbofex.duckdns.org. Bots now use it for the login, the plugin store and the online dashboard. Nothing to do on your side except update the bot.)
+
 TurboFex v2.2.9 - group admins on the dashboard
 CHANGED IN THE NEXT VERSION
 - NEW (online dashboard, step 10: the owner can invite group admins by WhatsApp number. An invited admin signs in on the dashboard with their own number (the code arrives here as a private message) and sees only the groups where they are an admin, with only the group settings. Every change is checked again here: the person must still be invited and still be an admin of that group. Kick and lock modes can only be switched on by them where the owner allowed it for that group. The owner is told about every change.)

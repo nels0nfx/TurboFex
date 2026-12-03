@@ -18,7 +18,7 @@
   },
   "env": {
     "SESSION_ID": {
-      "description": "Your login for the bot. Get it on https://turbofex-pair.onrender.com (it looks like TFX-XXXX-XXXX-XXXX).",
+      "description": "Your login for the bot. Get it on https://turbofex.duckdns.org (it looks like TFX-XXXX-XXXX-XXXX).",
       "required": true
     },
     "BOT_PREFIX": {

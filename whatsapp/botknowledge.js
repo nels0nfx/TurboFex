@@ -151,7 +151,7 @@ const GUIDES = [
     words: /\b(link|linking|session|pair|pairing|qr|setup|set up|install|installing|host|hosting|panel|deploy|deploying|zip|session ?id)\b/i,
     text:
       'SETUP: 1) Download the hosting ZIP (TurboFex-hosting-...zip) from the Releases page of ' + brand.links.github + ' and upload it to the host (not the green "Code > Download ZIP" button: it adds a folder and the host cannot start the bot). ' +
-      '2) Start the bot: it creates session_id.txt. 3) Open the pairing site https://turbofex-pair.onrender.com (it can take a minute to wake up) and link WhatsApp (Linked devices > Link a device; use the QR option if the code is refused). It gives a session ID like TFX-XXXX-XXXX-XXXX. ' +
+      '2) Start the bot: it creates session_id.txt. 3) Open the pairing site https://turbofex.duckdns.org and link WhatsApp (Linked devices > Link a device; use the QR option if the code is refused). It gives a session ID like TFX-XXXX-XXXX-XXXX. ' +
       '4) Paste the ID after SESSION_ID= in session_id.txt, save, and restart the bot at once: the ID works once and expires after 5 minutes. 5) Add the bot to a group, make it admin, send ping and help. The linked number becomes the bot number and its owner. Never share a session ID with anybody. Use a spare number: WhatsApp can ban numbers used for bots.',
   },
   {

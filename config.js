@@ -47,7 +47,7 @@ module.exports = {
 
   // Linking with a session ID: link on the pairing site, copy the ID (TFX-XXXX-XXXX-XXXX) and paste it in the file
   // session_id.txt (the bot creates it and tells you when it needs it). The SESSION_ID variable of the host works too.
-  pairSiteUrl: process.env.PAIR_SITE_URL || 'https://turbofex-pair.onrender.com',
+  pairSiteUrl: process.env.PAIR_SITE_URL || 'https://turbofex.duckdns.org',
   sessionId: process.env.SESSION_ID || '',
   sessionIdFile: process.env.SESSION_ID_FILE || path.join(__dirname, 'session_id.txt'), // one file per account when several accounts run (SESSION_ID_FILE)
 

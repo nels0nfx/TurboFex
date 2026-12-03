@@ -162,7 +162,7 @@ function verify(reg) {
 // ---- the pair site's Developer Centre: approved plugins are collected here and signed on this phone ----
 const pendingFile = () => path.join(keyDir(), 'pending-published.json');
 const pendingRevFile = () => path.join(keyDir(), 'pending-revoked.json');
-const siteUrl = () => String(process.env.TFX_SITE_URL || 'https://turbofex-pair.onrender.com').replace(/\/+$/, '');
+const siteUrl = () => String(process.env.TFX_SITE_URL || 'https://turbofex.duckdns.org').replace(/\/+$/, '');
 async function siteCall(method, route, body, fetchImpl) {
   const token = process.env.TFX_SITE_TOKEN;
   if (!token || token.length < 24) throw new Error('Set TFX_SITE_TOKEN first (the same value as REGISTRY_PULL_TOKEN on the pair site).');
