@@ -1,3 +1,7 @@
+TurboFex v2.2.7 - settings backup on the dashboard
+CHANGED IN THE NEXT VERSION
+- NEW (online dashboard, step 8: the owner can download the saved settings file from the dashboard and restore the bot's settings from a backup. A restore first shows what would change (names only), asks for a typed confirmation, then puts the bot settings and API keys back. Group settings, owners, reminders and the login are not replaced. The old settings stay available to undo for 10 minutes, and the owner is told here about it.)
+
 TurboFex v2.2.6 - owner tools on the dashboard
 CHANGED IN THE NEXT VERSION
 - NEW (online dashboard, step 7: the owner can send an announcement to all groups, see, add, change and remove API keys, and reset the bot settings from the dashboard. The announcement goes out slowly like the broadcast command does and can be stopped. A reset keeps the countdown and can be stopped or undone. The chatbot can also be switched on and off there. Each of these is announced to the owner here, and a key is never written in the announcement.)
