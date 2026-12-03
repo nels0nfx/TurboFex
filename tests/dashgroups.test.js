@@ -31,7 +31,7 @@ test('groups are listed with handles and names only', async () => {
   assert.strictEqual(r.data.list.length, 2);
   const txt = JSON.stringify(r.data.list);
   assert.ok(!txt.includes('@g.us') && !txt.includes('2347'), 'no group id and no member number');
-  assert.deepStrictEqual(Object.keys(r.data.list[0]).sort(), ['h', 'name', 'size']);
+  assert.deepStrictEqual(Object.keys(r.data.list[0]).sort(), ['adm', 'h', 'name', 'size']);
   assert.ok(/^[0-9a-f]{16}$/.test(r.data.list[0].h));
   assert.strictEqual(r.data.list.find((g) => g.name === 'Family').size, 2);
 });
@@ -191,7 +191,7 @@ test('kick modes of the new filters tell the owner too', async () => {
 
 test('the manifest stays small and every module has fields (except the overview)', () => {
   assert.ok(JSON.stringify(dg.MANIFEST).length < 8000);
-  assert.deepStrictEqual(dg.MANIFEST.modules.map((m) => m.id).sort(), ['activity', 'automation', 'engagement', 'filters', 'media', 'members', 'overview', 'rules', 'spam', 'welcome']);
+  assert.deepStrictEqual(dg.MANIFEST.modules.map((m) => m.id).sort(), ['activity', 'admins', 'automation', 'engagement', 'filters', 'media', 'members', 'overview', 'rules', 'spam', 'welcome']);
   for (const m of dg.MANIFEST.modules) if (m.id !== 'overview' && !m.feed) assert.ok(m.fields.length > 0);
   assert.ok(dg.MANIFEST.modules.length <= 12);
 });

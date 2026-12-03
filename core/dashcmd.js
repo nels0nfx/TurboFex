@@ -26,7 +26,7 @@ function pin(pub) {
 }
 const remoteOn = () => readJson(REMOTE_FILE()).on !== false;
 const setRemote = (on) => writeJson(REMOTE_FILE(), { on: !!on });
-function forget() { try { require('./dashgroups').forget(); require('../whatsapp/modlog').forget(); } catch (err) { /* ok */ } for (const f of [SITE_FILE(), REMOTE_FILE()]) { try { fs.rmSync(f, { force: true }); } catch (err) { /* ok */ } } }
+function forget() { try { require('./dashgroups').forget(); require('../whatsapp/modlog').forget(); require('./dashadmins').forget(); } catch (err) { /* ok */ } for (const f of [SITE_FILE(), REMOTE_FILE()]) { try { fs.rmSync(f, { force: true }); } catch (err) { /* ok */ } } }
 
 // checks one command { p, s }: returns { ok: true, cmd } or { ok: false, why }
 function verify(c, botId, offset = 0, now = Date.now()) {
@@ -122,8 +122,15 @@ const HANDLERS = {
   ...require('./dashadmin').HANDLERS,
   ...require('./dashbackup').HANDLERS,
   ...require('./dashplugins').HANDLERS,
+  ...require('./dashadmins').HANDLERS,
   async 'signin.code'(a, env) {
     if (!/^\d{6}$/.test(String(a.code || ''))) return { ok: false, error: 'Bad code.' };
+    if (a.to !== undefined) {   // the code is for an invited group admin: only to a number the owner invited
+      const to = String(a.to).replace(/\D/g, ''), x = require('./dashadmins').list().find((y) => y.number === to);
+      if (!x || !env.sock) return { ok: false, error: 'That number is not a group admin.' };
+      try { await env.sock.sendMessage(`${to}@s.whatsapp.net`, { text: require('./i18n').translate(['🔐 *Your sign-in code*', `▸ *Code:* ${a.code}`, '▸ _Valid for 10 min. Not you? Ignore this message._'].join('\n')) }); } catch (err) { return { ok: false, error: 'The bot could not message that number.' }; }
+      return { ok: true, data: {} };
+    }
     const sent = await tell(env, ['🔐 *Your sign-in code*', `▸ *Code:* ${a.code}`, '▸ _Valid for 10 min. Not you? Ignore this message._'].join('\n'));
     return sent ? { ok: true, data: {} } : { ok: false, error: 'The bot could not message its owner.' };
   },
@@ -144,4 +151,4 @@ async function execute(c, env) {
   return { ran: true, type };
 }
 
-module.exports = { pin, verify, execute, remoteOn, setRemote, forget, SITE_FILE, REMOTE_FILE };
+module.exports = { pin, verify, execute, remoteOn, setRemote, forget, SITE_FILE, REMOTE_FILE, HANDLERS };

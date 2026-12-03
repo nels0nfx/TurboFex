@@ -1,3 +1,7 @@
+TurboFex v2.2.9 - group admins on the dashboard
+CHANGED IN THE NEXT VERSION
+- NEW (online dashboard, step 10: the owner can invite group admins by WhatsApp number. An invited admin signs in on the dashboard with their own number (the code arrives here as a private message) and sees only the groups where they are an admin, with only the group settings. Every change is checked again here: the person must still be invited and still be an admin of that group. Kick and lock modes can only be switched on by them where the owner allowed it for that group. The owner is told about every change.)
+
 TurboFex v2.2.8 - plugins on the dashboard
 CHANGED IN THE NEXT VERSION
 - NEW (online dashboard, step 9: a Plugins page. The owner sees the installed plugins with what each one is allowed to do, can turn them on or off and remove them, can browse the plugin store, and can install a store plugin after seeing what it asks for and confirming on the page. The owner is told here when one is installed or removed.)
