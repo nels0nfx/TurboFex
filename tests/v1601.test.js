@@ -79,4 +79,4 @@ test('bot: a collection with a bad signature is not trusted; without collections
   assert.match((await run('plugin collections')).join('\n'), /No collections yet/);
 });
 
-test('the bot version is 2.2.10', () => { assert.strictEqual(require('../package.json').version, '2.2.10'); });
+test('the bot version is 2.3.0', () => { assert.strictEqual(require('../package.json').version, '2.3.0'); });

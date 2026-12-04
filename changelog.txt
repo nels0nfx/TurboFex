@@ -1,3 +1,7 @@
+TurboFex v2.3.0 - the bot moves to the new site by itself
+CHANGED IN THE NEXT VERSION
+- FIXED (a bot that still had the old Render address saved in its settings kept calling it, so the online dashboard said it was not open and no sign-in code arrived. The old address is now replaced by the new site address automatically. Any other address you chose yourself is kept. Restart the bot after the update.)
+
 TurboFex v2.2.10 - new pairing site address
 CHANGED IN THE NEXT VERSION
 - CHANGED (the pairing and dashboard site moved to a new address: https://turbofex.duckdns.org. Bots now use it for the login, the plugin store and the online dashboard. Nothing to do on your side except update the bot.)
