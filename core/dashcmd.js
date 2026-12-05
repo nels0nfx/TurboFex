@@ -87,7 +87,7 @@ const HANDLERS = {
     if (a.apply !== true) return { ok: true, data: { state: 'available', ...base } };
     let result;
     try { result = await up.applyUpdate(info); } catch (err) { return { ok: false, error: 'The update did not install. The bot is unchanged.' }; }
-    try { if (env.sock) require('./bootnote').write({ type: 'update', chat: require('../whatsapp/owner').ownerChat(env.sock), from: info.current, to: result.version, notes: info.notes }); } catch (err) { /* ok */ }
+    try { if (env.sock) require('./bootnote').write({ type: 'update', chat: require('../whatsapp/owner').ownerChat(env.sock), from: info.current, to: result.version, notes: up.notesFor(info) }); } catch (err) { /* ok */ }
     await env.post({ ok: true, data: { state: 'installing', ...base } });
     await tell(env, ['🔐 *Dashboard: update*', `▸ Your dashboard is installing version ${base.latest}.`, stop(prefixOf())].join('\n'));
     require('./restart').restartBot();

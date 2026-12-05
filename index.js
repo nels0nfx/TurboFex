@@ -26,7 +26,7 @@ function tryRollback() {
     for (const rel of manifest.created || []) {
       if (!rel.includes('..')) fs.rmSync(path.join(ROOT, rel), { force: true });
     }
-    fs.writeFileSync(path.join(RB, 'skip-version'), String(manifest.to));
+    fs.writeFileSync(path.join(RB, 'skip-version'), String(manifest.to) + (manifest.buildTo ? `#${manifest.buildTo}` : '')); // version#build: a newer build of the same version is still tried
     bootnote.write({ type: 'rollback', from: manifest.to, to: manifest.from }); // the owner is told once the bot is back
     console.log(`\n↩️ The update to v${manifest.to} crashed on start. Went back to v${manifest.from}.\n`);
     return true;
