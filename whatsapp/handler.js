@@ -21,6 +21,7 @@ const cmdreact = require('./cmdreact');
 const { withTimeout } = require('./timeout');
 const watermark = require('./watermark');
 const fmt = require('./format');
+const plainStyle = require('./plain');
 const ratelimit = require('./ratelimit');
 const stats = require('./stats');
 const levels = require('./levels');
@@ -245,7 +246,7 @@ async function handleMessageInner(sock, msg) {
     const who = whoJid(msg, sock);
     const got = who ? levels.award(jid, who) : null;
     if (got && got.up) {
-      sock.sendMessage(jid, { text: `🎉 *Level up!*\n@${num(who)} reached *level ${got.level}*`, mentions: [who] }, { quoted: msg }).catch(() => {});
+      sock.sendMessage(jid, { text: plainStyle.out(`🎉 *Level up!*\n@${num(who)} reached *level ${got.level}*`), mentions: [who] }, { quoted: msg }).catch(() => {});
     }
   }
 
@@ -293,7 +294,7 @@ async function handleMessageInner(sock, msg) {
   const silent = !!sticker && !!cmd?.silentOnSticker;
   i18n.noteBot(sock);
   const groupLang = String(jid).endsWith('@g.us') ? store.getGroup(jid).lang : null; // a group can have its own reply language (grouplang)
-  const rawReply = (t, extra = {}) => sock.sendMessage(silent ? ownerInfo.ownerChat(sock) : jid, { text: i18n.translate(t, groupLang || undefined), ...extra }, synthetic || silent ? undefined : { quoted: msg });
+  const rawReply = (t, extra = {}) => sock.sendMessage(silent ? ownerInfo.ownerChat(sock) : jid, { text: plainStyle.out(i18n.translate(t, groupLang || undefined)), ...extra }, synthetic || silent ? undefined : { quoted: msg });
 
   if (!cmd) {
     // a command file that failed to load: tell the owner why instead of staying silent (nobody else is answered)
@@ -426,6 +427,8 @@ async function handleMessageInner(sock, msg) {
         if (sc.on) content = { ...content, sticker: addExif(content.sticker, { pack: sc.pack || brand.botName, author: sc.author || brand.creator }) };
       }
       if (styled && typeof content?.text === 'string' && !content.edit) content = { ...content, text: fmt.format(i18n.translate(content.text, groupLang || undefined), (n) => !!prefix && commands.has(n), prefix, styled) };
+      // the plain look is for the bot's own words: a command whose reply IS the content (a joke, a translation) is only touched when it is a bot message
+      if (typeof content?.text === 'string' && !content.edit && (styled === 'full' || (styled && fmt.isSystem(content.text)))) content = { ...content, text: plainStyle.out(content.text) };
       const sent = sock.sendMessage(to, mark ? watermark.mark(content, mark) : content, opts);
       pending.add(sent);
       Promise.resolve(sent).then((m) => { if (m?.key?.id && !cleanup.keeps(content) && to === jid) answers.push(m.key); }).catch(() => {}).finally(() => pending.delete(sent));

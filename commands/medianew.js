@@ -103,7 +103,6 @@ module.exports = [
           const artist = parts.find((p) => p && p.toLowerCase() !== title.toLowerCase() && !/^\d{4}$/.test(p)) || '';
           if (!title) throw new Error('no title in the page');
           query = `${artist} ${title}`.trim();
-          reply(`🎧 *${title}*${artist ? ` - ${artist}` : ''}\n⏳ Getting the audio...`).catch(() => {}); // not awaited: the download starts at once
         } catch (err) {
           return nice(ctx, err, 'spotify');
         }
@@ -127,9 +126,8 @@ module.exports = [
       const link = linkIn(textOf(ctx));
       if (!link) return reply(`Send a link.\nExample: ${prefix}pinterest https://pin.it/...`);
       if (!hostIs(link, 'pinterest.com', 'pin.it') && !/^pinterest\./i.test(hostOf(link).replace(/^www\./, ''))) return reply('⚠️ That is not a Pinterest link. Example: https://pin.it/...');
-      reply('⏳ Getting your pin...').catch(() => {}); // not awaited: the download starts at once
       try {
-        const v = await downloadVideo(link, { onSetup: () => reply('⏳ *Getting ready, one moment...*') });
+        const v = await downloadVideo(link);
         const caption = `📌 *${v.title || 'Pinterest'}*`;
         if (v.ext === '.mp4') return await sock.sendMessage(jid, { video: v.buffer, mimetype: 'video/mp4', caption }, { quoted: msg });
         return await sock.sendMessage(jid, { document: v.buffer, mimetype: v.mimetype, fileName: `pin${v.ext}`, caption }, { quoted: msg });
@@ -161,9 +159,8 @@ module.exports = [
       if (!target) return reply(`Send a SoundCloud link or a name.\nExample: ${prefix}soundcloud burna boy last last`);
       const link = linkIn(target);
       if (link && !hostIs(link, 'soundcloud.com')) return reply('⚠️ That is not a SoundCloud link. Send a soundcloud.com link or just a song name.');
-      reply('⏳ Getting your audio, one moment...').catch(() => {}); // not awaited: the download starts at once
       try {
-        const a = await downloadAudio(link || target, { source: 'soundcloud', onSetup: () => reply('⏳ *Getting ready, one moment...*') });
+        const a = await downloadAudio(link || target, { source: 'soundcloud' });
         const lines = [`🎵 *${a.title || 'Audio'}*`, a.artist && `👤 ${a.artist}`, a.duration && `⏱️ ${a.duration}`, a.url && `🔗 ${a.url}`].filter(Boolean);
         await sock.sendMessage(jid, { text: lines.join('\n') }, { quoted: msg });
         return await sock.sendMessage(jid, { audio: a.buffer, mimetype: a.mimetype });

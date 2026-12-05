@@ -216,7 +216,7 @@ test('captcha: a new member answers the sum, or is removed after wrong answers',
   assert.strictEqual(captcha.check(sock, msg('hello everyone'), GROUP, 'hello everyone', []), false, 'normal chat is not an answer');
   const wrong1 = String(Number(a) + Number(b) + 1); // always wrong
   assert.strictEqual(captcha.check(sock, msg(wrong1), GROUP, wrong1, []), true, 'a wrong answer');
-  assert.ok(texts().some((t) => /not quite/.test(t)));
+  assert.ok(texts().some((t) => /Incorrect answer/.test(t)));
   assert.strictEqual(captcha.check(sock, msg(String(Number(a) + Number(b))), GROUP, String(Number(a) + Number(b)), []), true);
   assert.ok(texts().some((t) => /solved the puzzle/.test(t)));
   assert.strictEqual(captcha.pending.size, 0);

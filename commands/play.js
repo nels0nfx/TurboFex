@@ -44,8 +44,7 @@ module.exports = {
       }
     }
 
-    reply('⏳ *Getting your audio, one moment...*').catch(() => {}); // not awaited: the download starts at once
-    const setup = { onSetup: () => reply('⏳ *Getting ready, one moment...*') };
+    const setup = {};
     const isLink = /^https?:\/\//i.test(rest);
     const log = (what, err) => console.error(`Play (${what}) failed:`, err.message);
     let problem;
@@ -85,7 +84,7 @@ module.exports = {
       }
       if (!found.length) {
         try {
-          found = await searchFlat(query, { source: 'youtube', limit: 6, onSetup: setup.onSetup });
+          found = await searchFlat(query, { source: 'youtube', limit: 6, });
         } catch (err) {
           log('search', err);
         }

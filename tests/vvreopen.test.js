@@ -32,7 +32,7 @@ test('vv on an opened view-once the bot never saved: it asks the phone, the phon
     const replies = [];
     await run(ctx.sock, 'OPENED1', replies);
     assert.deepStrictEqual(asked, ['OPENED1'], 'the phone was asked once');
-    assert.match(replies[0], /asking your phone/);
+    assert.deepStrictEqual(replies, [], 'no progress message while the phone is asked');
     const img = ctx.sent.find((s) => s.c.image);
     assert.ok(img, 'the picture was sent');
     assert.match(img.c.caption, /View-once opened/);
@@ -48,7 +48,7 @@ test('vv: when the phone does not answer, the owner gets the clear message and i
     const replies = [];
     await run(ctx.sock, 'OPENED2', replies);
     assert.strictEqual(asked.length, 1);
-    assert.ok(replies.some((t) => /opened before I could save it/.test(t)));
+    assert.ok(replies.some((t) => /Unable to retrieve the message/.test(t)));
     assert.ok(!ctx.sent.some((s) => s.c.image));
   } finally { watchers.timing.answerWait = 20000; }
 });
@@ -57,5 +57,5 @@ test('vv: a bot that cannot ask the phone keeps the old clear message', async ()
   const ctx = mk(undefined);
   const replies = [];
   await run(ctx.sock, 'OPENED3', replies);
-  assert.ok(replies.some((t) => /opened before I could save it/.test(t)));
+  assert.ok(replies.some((t) => /Unable to retrieve the message/.test(t)));
 });

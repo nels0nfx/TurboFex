@@ -441,7 +441,7 @@ test('facebook, twitter, spotify, soundcloud, pinterest, ytthumb: links are chec
     safefetch.get = async (url) => ({ status: 200, url: 'https://open.spotify.com/track/abc', body: Buffer.from('<html><head><meta property="og:title" content="Calm Down"/><meta property="og:description" content="Rema · Calm Down · 2022"/></head></html>') });
     let m = await run('spotify', 'https://open.spotify.com/track/abc?si=xyz');
     assert.deepStrictEqual(handed[2], ['play', 'Rema Calm Down']);
-    assert.match(m.out[0], /Calm Down.*Rema/s);
+    assert.deepStrictEqual(m.out, [], "no preliminary message: the song arrives as the result");
     await run('spotify', 'burna boy last last');
     assert.deepStrictEqual(handed[3], ['play', 'burna boy last last']);
     safefetch.get = async () => ({ status: 200, url: 'https://open.spotify.com/album/zzz', body: Buffer.from('<html></html>') });

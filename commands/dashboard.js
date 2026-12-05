@@ -7,7 +7,7 @@ module.exports = {
   description: 'Open your online dashboard (sign-in link, sent here in private): dashboard / dashboard remote on / off / dashboard off / dashboard status',
   realOwnerOnly: true,
   noReact: true,
-  async run({ args, reply, prefix, isGroup, config, sock }) {
+  async run({ args, reply, prefix, isGroup, config, sock, jid, msg, silent }) {
     const choice = (args[0] || '').toLowerCase();
     if (isGroup) return reply('🔐 *Please use this in a private chat with me.*\n▸ Your sign-in link must not be shown in a group.');
     if (choice === 'status') {
@@ -47,7 +47,11 @@ module.exports = {
       return reply('✅ *Dashboard disconnected.*\n▸ To connect again, link your number once more on the pairing site.');
     }
     const r = await dash.link(config);
-    if (r.ok) return reply(`🔐 *Your dashboard*\n▸ *Open:* ${r.url}\n▸ _The link works once and expires in ${r.minutes} min. Keep it to yourself._`);
+    if (r.ok) {
+      const text = `🔐 *Your dashboard*\n▸ *Open:* ${r.url}\n▸ _The link works once and expires in ${r.minutes} min. Keep it to yourself._`;
+      if (!require('../core/buttons').on() || silent) return reply(text);
+      return require('../core/buttons').send(sock, jid, { text, buttons: [{ type: 'url', label: 'Open dashboard', url: r.url }] }, { quoted: msg });
+    }
     if (r.why === 'nokey') return reply(`⚠️ *Your dashboard is not connected yet.*\n▸ Update the bot, link your number once more on the pairing site, then send \`${prefix}dashboard\` again.`);
     if (r.why === 'closed') return reply(`⚠️ *The dashboard is not open yet.*\n▸ Please try again later.\n▸ _Asked: ${r.site || 'unknown'} (bot v${require('../package.json').version})_`);
     if (r.why === 'busy') return reply(`⚠️ *Too many tries.*\n▸ Wait a moment and send \`${prefix}dashboard\` again.`);

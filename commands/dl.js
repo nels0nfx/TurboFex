@@ -11,9 +11,8 @@ module.exports = {
   description: 'Download a video from a link or a name (up to 720p): dl <link or name>. For music use play',
   async run({ sock, jid, msg, rest, reply, prefix, isOwner }) {
     if (!rest) return reply(`📥 *Video download*\n▸ Send a link or a name.\n▸ *Example:* \`${prefix}dl https://youtu.be/...\``);
-    reply('⏳ *Downloading, this can take a moment...*').catch(() => {}); // not awaited: the download starts at once
     try {
-      const v = await downloadVideo(rest, { onSetup: () => reply('⏳ *Getting ready, one moment...*') });
+      const v = await downloadVideo(rest);
       const caption = [`🎬 *${v.title || 'Video'}*`, v.artist && `👤 ${v.artist}`, v.duration && `⏱️ ${v.duration}`].filter(Boolean).join('\n');
       if (v.ext === '.mp4') return await sock.sendMessage(jid, { video: v.buffer, mimetype: 'video/mp4', caption }, { quoted: msg });
       // another format: sent as a file so it still reaches the person

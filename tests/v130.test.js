@@ -76,7 +76,7 @@ test('v1.3.0: a right answer during the extra minute still verifies the person',
   const answer = String(Number(a) + Number(b));
   const msg = { key: { remoteJid: G, participant: jid, id: 'X130' }, message: { conversation: answer } };
   assert.strictEqual(captcha.check(sock, msg, G, answer, []), true);
-  assert.match(sock.sent.at(-1).text, /Yay, you did it/);
+  assert.match(sock.sent.at(-1).text, /Verified/);
   t.mock.timers.tick(120 * 1000);
   assert.strictEqual(sock.removed.length, 0, 'verified people are never removed');
 });

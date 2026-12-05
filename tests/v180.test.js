@@ -71,7 +71,7 @@ test('v1.8.0 a real change is never called "already": on, off, on, off in a row 
   await say(dm, `${P()}autolikestatus off`); // a known start
   const out = [];
   for (const w of ['on', 'off', 'on', 'off']) out.push((await say(dm, `${P()}autolikestatus ${w}`))[0]);
-  for (const line of out) assert.ok(/✅/.test(line) && !/already/i.test(line), line);
+  for (const line of out) assert.ok(/is now \*(ON|OFF)\*/.test(line) && !/already/i.test(line), line);
 });
 
 test('v1.8.0 changing a mode is a change, repeating it is not', async () => {

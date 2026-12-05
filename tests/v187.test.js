@@ -140,7 +140,7 @@ test('v1.8.7 vv: a view-once text you sent yourself can be opened again too', as
 
 test('v1.8.7 vv: a view-once that was never saved says so plainly and gives a next step', async () => {
   const out = await say(replyTo('NEVER-SAVED', { viewOnceMessage: { message: { imageMessage: {} } } }, `${P()}vv`));
-  assert.ok(out.some((t) => /could not open that view-once/.test(t) && /send it again/.test(t)));
+  assert.ok(out.some((t) => /Unable to retrieve the message/.test(t)));
 });
 
 test('v1.8.7 vault: old and surplus items are removed', () => {

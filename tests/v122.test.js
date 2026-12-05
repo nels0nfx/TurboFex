@@ -39,10 +39,10 @@ test('the puzzle for new members is written for a small child', async () => {
   const msg = (t) => ({ key: { remoteJid: G, participant: kid, id: `K${Math.random()}` }, message: { conversation: t } });
   const wrong = String(Number(a) + Number(b) + 1);
   captcha.check(sock, msg(wrong), G, wrong, []);
-  assert.match(sent.at(-1), /Oops, not quite[\s\S]*2 tries left/);
+  assert.match(sent.at(-1), /Incorrect answer[\s\S]*2 tries left/);
   const right = String(Number(a) + Number(b));
   captcha.check(sock, msg(right), G, right, []);
-  assert.match(sent.at(-1), /Yay, you did it/);
+  assert.match(sent.at(-1), /Verified/);
 });
 
 test('normal chat gets no command talk; real bot questions still do', () => {
@@ -76,7 +76,7 @@ test('captcha message: admins can set their own "verified" message', async () =>
   await run('message Welcome aboard!');
   assert.strictEqual(captcha.verifiedText(G, '27833330001@s.whatsapp.net'), '@27833330001\nWelcome aboard!', 'the member is always tagged');
   await run('message reset');
-  assert.match(captcha.verifiedText(G, '27833330001@s.whatsapp.net'), /Yay, you did it/);
+  assert.match(captcha.verifiedText(G, '27833330001@s.whatsapp.net'), /Verified/);
   // it is what the new member sees after a right answer
   await run('message Great job @user!');
   const sent = [];

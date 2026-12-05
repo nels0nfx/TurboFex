@@ -42,8 +42,7 @@ test('the English texts are still written like that in the bot', () => {
 
 test('AI and media replies are translated and the command stays in code marks', () => {
   assert.strictEqual(i18n.translate('✅ *I forgot this conversation.*', 'fr'), '✅ *J’ai oublié cette conversation.*');
-  assert.strictEqual(i18n.translate('⏳ Getting the audio...', 'es'), '⏳ Obteniendo el audio...');
-  assert.strictEqual(i18n.translate('⏳ Getting the audio...', 'en'), '⏳ Getting the audio...');
+  assert.strictEqual(i18n.translate('✅ *I forgot this conversation.*', 'en'), '✅ *I forgot this conversation.*');
   assert.ok(i18n.translate('▸ `.chatbot test` _(check that the AI answers)_', 'pt').includes('verificar se a IA responde'));
   assert.ok(i18n.translate('▸ `.chatbot test` _(check that the AI answers)_', 'pt').includes('`.chatbot test`'));
 });

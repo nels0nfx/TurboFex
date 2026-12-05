@@ -1,3 +1,16 @@
+TurboFex v2.3.9 - Copy and link buttons
+CHANGED IN THE NEXT VERSION
+- NEW (optional buttons to copy a pairing code or open your dashboard link, switched on by the owner after a test)
+
+TurboFex v2.3.8 - A plainer, more professional look
+CHANGED IN THE NEXT VERSION
+- CHANGED (replies are cleaner: no decorative bullets or emoji in front of titles)
+- NEW (the owner can switch back to the older look at any time)
+
+TurboFex v2.3.7 - Cleaner replies
+CHANGED IN THE NEXT VERSION
+- CHANGED (shorter, cleaner replies: waiting messages such as "Getting ready, one moment..." are gone, and the group verification messages are plainer)
+
 TurboFex v2.3.6 - Opening view-once messages that were already opened
 CHANGED IN THE NEXT VERSION
 - CHANGED (when a view-once message was already opened before the bot saved it, the bot now asks your phone for it before giving up)
