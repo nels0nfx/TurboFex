@@ -1,4 +1,4 @@
-// v2.3.0: an old Render address saved in the settings becomes the new site; any other address is kept.
+// v2.3.1: an old Render address saved in the settings becomes the new site; any other address is kept.
 const test = require('node:test');
 const assert = require('node:assert');
 const { site, NEW_SITE, isOld } = require('../core/siteurl');
