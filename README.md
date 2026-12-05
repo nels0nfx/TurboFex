@@ -172,7 +172,7 @@ If you are **not allowed** to use a command, the bot simply **does not answer**.
 
 | Mode | What happens |
 |---|---|
-| 🔒 **Private** (default) | Only the owner can use commands. Group protections, running games and auto-replies still work. A few member commands stay open (`.rank`, `.top`, `.rules`, `.report`, `.birthday`, `.feedback`, `.roast`). |
+| 🔒 **Private** (default) | Only the owner can use commands. Group protections, running games and auto-replies still work. A few member commands stay open (`.rank`, `.top`, `.rules`, `.birthday`, `.feedback`, `.roast`). |
 | 🌍 **Public** | Everybody can use the commands they are allowed to. |
 
 The owner switches with `.mode public` or `.mode private`.

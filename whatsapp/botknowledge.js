@@ -158,7 +158,7 @@ const GUIDES = [
     key: 'modes',
     words: /\b(mode|public|private|prefix|silent|ignores|not (replying|responding|answering|working)|no (reply|response))\b/i,
     text:
-      'MODES AND NOT REPLYING: The bot starts in PRIVATE mode: only the owner can use commands and everybody else gets no reply (a few member commands work anyway: rank, top, rules, report, birthday, feedback). Public mode lets everybody use the commands they are allowed to; the owner switches with mode public / mode private. ' +
+      'MODES AND NOT REPLYING: The bot starts in PRIVATE mode: only the owner can use commands and everybody else gets no reply (a few member commands work anyway: rank, top, rules, birthday, feedback). Public mode lets everybody use the commands they are allowed to; the owner switches with mode public / mode private. ' +
       'A person who is not allowed to use a command gets no answer on purpose. Group-changing commands need the bot to be a group admin. Protections (antilink, antispam, welcome...) are OFF until an admin switches them on. The prefix is a dot by default.',
   },
   {

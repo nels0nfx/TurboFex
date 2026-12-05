@@ -148,6 +148,7 @@ async function execute(c, env) {
   let out;
   try { out = await handler(args, { ...env, post: (r) => send(r), tell: (t) => tell(env, t) }); } catch (err) { out = { ok: false, error: 'The bot could not do that.' }; }
   if (out) await send(out);
+  require('./dashlog').add(type, !(out && out.ok === false));
   return { ran: true, type };
 }
 

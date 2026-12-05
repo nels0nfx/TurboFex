@@ -19,6 +19,12 @@ module.exports = {
       if (word === 'off') { dashcmd.setRemote(false); return reply('✅ *Remote control is off.*\n▸ The dashboard can no longer change this bot. Sign-in codes still arrive here.'); }
       return reply(`🔐 *Remote control*\n${dashcmd.remoteOn() ? '▸ *Remote control:* On' : '▸ *Remote control:* Off'}\n▸ *Change it:* \`${prefix}dashboard remote on\` or \`${prefix}dashboard remote off\``);
     }
+    if (choice === 'log') {
+      const rows = require('../core/dashlog').recent(15);
+      if (!rows.length) return reply('🔐 *Dashboard log*\n▸ Nothing yet. Actions from your dashboard will be listed here.');
+      const clock = require('../core/clock');
+      return reply(`🔐 *Dashboard log*\n${rows.map((r) => `▸ ${clock.duration(Date.now() - r.t)} ago: *${r.type}* ${r.ok ? '✅' : '⚠️'}`).join('\n')}`);
+    }
     if (choice === 'groups') {
       const dg = require('../core/dashgroups');
       const word = (args[1] || '').toLowerCase();

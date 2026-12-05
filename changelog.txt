@@ -1,3 +1,15 @@
+TurboFex v2.3.4 - warn steps, group language, dashboard log
+CHANGED IN THE NEXT VERSION
+- REMOVED (the report command: members can no longer flag a message to the admins with it)
+- NEW (a group can have its own reply language, set by an admin, and go back to the bot's language)
+- NEW (warnings can silence a member at a chosen count before the removal; set it with the warn limit command and the word silence)
+- NEW (the dashboard command can show the last actions your dashboard asked the bot to do, with the time and whether each worked)
+- CHANGED (the alive reply tells the owner which site the bot uses)
+
+TurboFex v2.3.3 - the new site is forced everywhere
+CHANGED IN THE NEXT VERSION
+- FIXED (a bot whose own settings file still named the old Render address kept asking it, so the dashboard said it was not open; every part of the bot now swaps an old Render address for the new site at the moment it connects)
+
 TurboFex v2.3.2 - the dashboard message says which site it asked
 CHANGED IN THE NEXT VERSION
 - CHANGED (when the dashboard is not open or cannot be reached, the reply now also says which site the bot asked and its own version, so a wrong address is easy to spot. Any address on Render is now replaced by the new site.)

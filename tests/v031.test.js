@@ -36,9 +36,9 @@ test('menu: no numbers beside the categories, no Community category', () => {
   const menu = require('../commands/menu');
   assert.ok(!/_\d+_/.test(String(menu.run)), 'menu code has no counter next to the category');
 });
-test('group commands live in the group category (rank, top, rules, report, birthday, giveaway)', () => {
+test('group commands live in the group category (rank, top, rules, birthday, giveaway)', () => {
   const all = [].concat(...require('fs').readdirSync('./commands').map((f) => require(`../commands/${f}`)));
-  for (const name of ['rank', 'top', 'rules', 'setrules', 'report', 'birthday', 'setbirthday', 'giveaway']) {
+  for (const name of ['rank', 'top', 'rules', 'setrules', 'birthday', 'setbirthday', 'giveaway']) {
     assert.strictEqual(all.find((c) => c.name === name).category, 'group', name);
   }
   assert.ok(!all.some((c) => c.category === 'community'));

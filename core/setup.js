@@ -133,7 +133,7 @@ const REASONS = {
 
 // the instructions shown instead of any question
 function helpText(config, reason = 'none') {
-  const site = String(config.pairSiteUrl || '').replace(/\/+$/, '');
+  const site = String(require('./siteurl').site(config.pairSiteUrl)).replace(/\/+$/, '');
   const file = path.basename(config.sessionIdFile || 'session_id.txt');
   const rule = '==============================================';
   return [

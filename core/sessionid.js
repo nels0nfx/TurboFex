@@ -185,7 +185,7 @@ async function restore(config, log = console.log, fetchFn = globalThis.fetch, op
   const linked = alreadyLinked(config.sessionDir);
   if (linked && usedBefore(id)) return 'skipped'; // this ID already gave the current login
 
-  const base = String(config.pairSiteUrl || '').trim().replace(/\/+$/, '');
+  const base = String(require('./siteurl').site(config.pairSiteUrl)).trim().replace(/\/+$/, '');
   if (!/^https?:\/\//i.test(base)) {
     log('⚠️ The bot does not know the pairing site address (pairSiteUrl in config.js).');
     return 'failed';

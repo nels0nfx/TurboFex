@@ -292,7 +292,8 @@ async function handleMessageInner(sock, msg) {
   // run by a sticker and marked silent (vv): nothing is answered or reacted in this chat; problems are told in the owner's own chat
   const silent = !!sticker && !!cmd?.silentOnSticker;
   i18n.noteBot(sock);
-  const rawReply = (t, extra = {}) => sock.sendMessage(silent ? ownerInfo.ownerChat(sock) : jid, { text: i18n.translate(t), ...extra }, synthetic || silent ? undefined : { quoted: msg });
+  const groupLang = String(jid).endsWith('@g.us') ? store.getGroup(jid).lang : null; // a group can have its own reply language (grouplang)
+  const rawReply = (t, extra = {}) => sock.sendMessage(silent ? ownerInfo.ownerChat(sock) : jid, { text: i18n.translate(t, groupLang || undefined), ...extra }, synthetic || silent ? undefined : { quoted: msg });
 
   if (!cmd) {
     // a command file that failed to load: tell the owner why instead of staying silent (nobody else is answered)
@@ -336,7 +337,7 @@ async function handleMessageInner(sock, msg) {
 
   // Private mode (the default): only the owner can use commands. Everybody else gets NO answer at all.
   // (Games that are already running, auto-replies and group protection still work, they are not commands.)
-  // (Commands marked "everyone" - rank, top, rules, report, birthday... - are meant for members, so they work in private mode too.)
+  // (Commands marked "everyone" - rank, top, rules, birthday... - are meant for members, so they work in private mode too.)
   if (store.getMode() === 'private' && !isOwner && !cmd.everyone) return;
 
   // Restricted commands: anybody who is not allowed to use one gets NO answer at all (no warning, no explanation).
@@ -424,7 +425,7 @@ async function handleMessageInner(sock, msg) {
         const sc = store.stickerCfg();
         if (sc.on) content = { ...content, sticker: addExif(content.sticker, { pack: sc.pack || brand.botName, author: sc.author || brand.creator }) };
       }
-      if (styled && typeof content?.text === 'string' && !content.edit) content = { ...content, text: fmt.format(i18n.translate(content.text), (n) => !!prefix && commands.has(n), prefix, styled) };
+      if (styled && typeof content?.text === 'string' && !content.edit) content = { ...content, text: fmt.format(i18n.translate(content.text, groupLang || undefined), (n) => !!prefix && commands.has(n), prefix, styled) };
       const sent = sock.sendMessage(to, mark ? watermark.mark(content, mark) : content, opts);
       pending.add(sent);
       Promise.resolve(sent).then((m) => { if (m?.key?.id && !cleanup.keeps(content) && to === jid) answers.push(m.key); }).catch(() => {}).finally(() => pending.delete(sent));
