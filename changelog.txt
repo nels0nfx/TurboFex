@@ -1,3 +1,7 @@
+TurboFex v2.3.6 - Opening view-once messages that were already opened
+CHANGED IN THE NEXT VERSION
+- CHANGED (when a view-once message was already opened before the bot saved it, the bot now asks your phone for it before giving up)
+
 TurboFex v2.3.5 - Updates without a new version number
 CHANGED IN THE NEXT VERSION
 - NEW (the bot now finds and installs an updated release even when its version number stays the same)
