@@ -43,8 +43,8 @@ module.exports = {
     const r = await dash.link(config);
     if (r.ok) return reply(`🔐 *Your dashboard*\n▸ *Open:* ${r.url}\n▸ _The link works once and expires in ${r.minutes} min. Keep it to yourself._`);
     if (r.why === 'nokey') return reply(`⚠️ *Your dashboard is not connected yet.*\n▸ Update the bot, link your number once more on the pairing site, then send \`${prefix}dashboard\` again.`);
-    if (r.why === 'closed') return reply('⚠️ *The dashboard is not open yet.*\n▸ Please try again later.');
+    if (r.why === 'closed') return reply(`⚠️ *The dashboard is not open yet.*\n▸ Please try again later.\n▸ _Asked: ${r.site || 'unknown'} (bot v${require('../package.json').version})_`);
     if (r.why === 'busy') return reply(`⚠️ *Too many tries.*\n▸ Wait a moment and send \`${prefix}dashboard\` again.`);
-    return reply(`⚠️ *I could not reach the dashboard right now.*\n▸ Try again shortly: \`${prefix}dashboard\``);
+    return reply(`⚠️ *I could not reach the dashboard right now.*\n▸ Try again shortly: \`${prefix}dashboard\`\n▸ _Asked: ${r.site || 'unknown'}_`);
   },
 };
