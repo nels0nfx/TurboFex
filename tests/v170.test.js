@@ -77,7 +77,7 @@ test('the question expires, and the correction keeps the rest of the command', a
   assert.strictEqual(sent.length, 0, 'a yes after a minute does nothing');
 });
 
-test('permissions: strangers get no suggestion in private mode, members get one without yes/no, owner-only commands are never offered', async () => {
+test('permissions: strangers get no suggestion in private mode, members get one too and can confirm it themselves, owner-only commands are never offered', async () => {
   reset();
   store.setMode('private');
   await say(stranger(1), '.pnig');
@@ -85,9 +85,9 @@ test('permissions: strangers get no suggestion in private mode, members get one 
   store.setMode('public');
   await say(stranger(2), '.pnig');
   const t = texts().find((x) => x.includes('Did you mean'));
-  assert.ok(t && t.includes('.ping') && !/yes/i.test(t), t);
+  assert.ok(t && t.includes('.ping') && /yes/i.test(t), t);
   sent.length = 0; context.reset();
-  await say(stranger(3), '.updat'); // update is owner only
+  await say(stranger(3), '.shutdwn'); // shutdown is owner only
   assert.strictEqual(sent.length, 0);
   store.setMode('private');
 });

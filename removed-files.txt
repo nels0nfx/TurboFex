@@ -69,3 +69,13 @@ commands/inventory.js
 commands/market.js
 commands/government.js
 commands/report.js
+whatsapp/play/battleship.js
+whatsapp/play/memorygame.js
+whatsapp/play/bingo.js
+whatsapp/play/mines.js
+whatsapp/play/connect4.js
+whatsapp/play/duel.js
+whatsapp/play/typerace.js
+commands/buttons.js
+core/buttons.js
+tests/buttons.test.js

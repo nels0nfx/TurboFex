@@ -49,8 +49,7 @@ module.exports = {
     const r = await dash.link(config);
     if (r.ok) {
       const text = `🔐 *Your dashboard*\n▸ *Open:* ${r.url}\n▸ _The link works once and expires in ${r.minutes} min. Keep it to yourself._`;
-      if (!require('../core/buttons').on() || silent) return reply(text);
-      return require('../core/buttons').send(sock, jid, { text, buttons: [{ type: 'url', label: 'Open dashboard', url: r.url }] }, { quoted: msg });
+      return reply(text);
     }
     if (r.why === 'nokey') return reply(`⚠️ *Your dashboard is not connected yet.*\n▸ Update the bot, link your number once more on the pairing site, then send \`${prefix}dashboard\` again.`);
     if (r.why === 'closed') return reply(`⚠️ *The dashboard is not open yet.*\n▸ Please try again later.\n▸ _Asked: ${r.site || 'unknown'} (bot v${require('../package.json').version})_`);

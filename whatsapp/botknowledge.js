@@ -23,7 +23,8 @@ const path = require('path');
 const MAX_NOTES = 25;
 const NOTE_LEN = 300;
 const NOTES_CHARS = 1200; // how much of the notes goes into one answer
-const SYSTEM_CHARS = 7500; // the whole knowledge text is never longer than this
+const SYSTEM_CHARS = 7500; // normal chat: the knowledge text is never longer than this
+const ABOUT_CHARS = 14000; // a question about the bot also carries the name of EVERY command it may talk about
 
 // ---- notes taught by the owner (saved in data/chatbot-notes.json) ----
 let notesStore = null;
@@ -131,7 +132,7 @@ function search(question, commandList, level, isRealOwner, limit = 8) {
     }
     if (key.size) {
       const d = new Set(keyWords(c.description));
-      for (const t of key) if (d.has(t)) score += 1;
+      for (const t of key) if (d.has(t)) score += 2; // what the command does counts as much as a part of its name
     }
     if (score >= 2) found.push({ cmd: c, score, exact });
   }
@@ -214,6 +215,35 @@ const CHAT_RULES =
   'Only talk about the bot and its commands when the person clearly asks about the bot or how to do something with it. A command word inside a normal sentence ("play", "weather", "sticker", "kick", "help") is just a normal word unless they are asking about the bot. ' +
   'People make typos: "hot" or "bto" can mean "bot". Judge by the meaning of the whole message and the chat so far. If you honestly cannot tell whether they mean the bot, ask one short question instead of listing commands.';
 
+
+// every command the person may hear about, as one short line each ("name (alias, alias): description"), by category.
+// The names of all of them are always given; the descriptions when the question is broad or no command clearly fits.
+function catalogue(list, p, withDescriptions) {
+  const rows = categories.groupByCategory(list, true).map((s) => {
+    const items = s.cmds.map((c) => (withDescriptions ? `${p}${c.name}${(c.aliases || []).length ? ` (${c.aliases.slice(0, 2).join(', ')})` : ''}: ${String(c.description || '').replace(/\s+/g, ' ').slice(0, 70)}` : p + c.name));
+    return `${s.meta.title} (${s.cmds.length}): ${withDescriptions ? '\n' + items.join('\n') : items.join(' ')}`;
+  });
+  return rows.join('\n');
+}
+
+// what is set on this bot right now (only for the owner in a private chat; never keys, IDs or passwords)
+function settingsSnapshot() {
+  const on = (v) => (v ? 'on' : 'off');
+  const safe = (fn, d = '?') => { try { return fn(); } catch (err) { return d; } };
+  const chat = safe(() => store.getAuto('chatbot') || {}, {});
+  const bits = [
+    `version ${version()}${safe(() => { const b = require('../core/build').installed(); return b ? `, build ${b}` : ''; }, '')}`,
+    `mode ${store.getMode()}`,
+    `prefix ${store.effectivePrefix() || 'none'}`,
+    `message style ${safe(() => store.getStyle())}`,
+    `auto update ${on(safe(() => store.getAutoUpdate(), false))}`,
+    `anti-call ${safe(() => store.getAnticall())}${safe(() => (store.getAnticallText() ? ' (own message set)' : ''), '')}`,
+    `chatbot ${on(chat.on)}${chat.on ? ` (${chat.scope || 'dms'})` : ''}`,
+    `AI keys: ${safe(() => ['gemini', 'groq', 'pollinations'].filter((k) => store.getApiKey(k)).join(', ') || 'none set (the free service is used)')}`,
+  ];
+  return `THIS BOT RIGHT NOW (owner view): ${bits.join('; ')}.`;
+}
+
 // The text that is added to the AI's instructions for ONE question.
 // opts: { question, commandList, isOwner, isRealOwner, isGroup, jid }  (jid: the chat, for its chosen style)
 function forQuestion(opts = {}) {
@@ -221,7 +251,7 @@ function forQuestion(opts = {}) {
   const level = levelFor({ isOwner, isGroup });
   const p = store.effectivePrefix();
   const list = visible(commandList, level, isRealOwner);
-  const hits = search(question, commandList, level, isRealOwner, 8);
+  const hits = search(question, commandList, level, isRealOwner, 10);
   const q = String(question || '');
   const typedCommand = hits.some((h) => h.exact) && /(^|\s)[.!/#$]\w+/.test(q); // ".sticker" typed with a prefix
   const about = ABOUT_BOT.test(q) || (hits.length > 0 && HOW_TO.test(q)) || typedCommand || (GUIDES.some((g) => g.words.test(q)) && HOW_TO.test(q));
@@ -229,7 +259,8 @@ function forQuestion(opts = {}) {
   const out = [];
   out.push(CHAT_RULES);
   if (!about) {
-    // normal conversation: no command talk
+    // normal conversation: no command talk (the owner in a private chat is told who is writing, so the AI can be more direct with him)
+    if (level === 'owner') out.push('The person writing to you is the owner and operator of this bot. Treat him as such: be direct and practical, and when he asks about the bot, answer fully.');
     const style0 = persona.styleFor(jid);
     if (style0) out.push(style0);
     const notes0 = listNotes();
@@ -253,7 +284,7 @@ function forQuestion(opts = {}) {
   if (style) out.push(style);
 
   out.push(
-    `BOT KNOWLEDGE\n${brand.botName} v${version()} by ${brand.creator}: a WhatsApp bot for group management, protections, games, tools, downloads, stickers, and AI chat. ` +
+    `BOT KNOWLEDGE\n${brand.botName} v${version()} by ${brand.creator}: a general-purpose WhatsApp bot: downloads, AI chat, tools, stickers, games, fun, lookups, owner automation and group management. ` +
       `Prefix: ${p ? `"${p}"` : 'none (type the command name)'}. Mode now: ${store.getMode() === 'private' ? 'PRIVATE (only the owner can use commands)' : 'PUBLIC (everybody can use the commands they are allowed to)'}. ` +
       `${p}menu shows all commands by category, ${p}menu <category> one category, ${p}menu <command> help for one command, ${p}list every command, ${p}help a beginner guide, ${p}help ask <question> asks you.`
   );
@@ -272,6 +303,7 @@ function forQuestion(opts = {}) {
   }
 
   if (about) {
+    if (level === 'owner') out.push(settingsSnapshot());
     for (const g of GUIDES) if (g.words.test(q) && (!g.owner || level === 'owner')) out.push(g.text);
     if (/\b(latest|update|updated|version|changelog|changes|what'?s new|whats new)\b/i.test(q)) {
       const c = latestChanges();
@@ -295,7 +327,10 @@ function forQuestion(opts = {}) {
     }
   }
 
-  return out.join('\n\n').slice(0, SYSTEM_CHARS);
+  // last (so a long answer never cuts the useful parts above): the name of every command this person may hear about. The AI can then say
+  // that a command exists and where to find it, and never has to guess that a command is missing.
+  if (about) out.push(`ALL COMMANDS YOU MAY TALK ABOUT (${list.length}; details of the ones that fit the question are above, ${p}menu <name> shows any other):\n${catalogue(list, p, false)}`);
+  return out.join('\n\n').slice(0, about ? ABOUT_CHARS : SYSTEM_CHARS);
 }
 
 module.exports = { forQuestion, search, visible, levelFor, line, addNote, removeNote, listNotes, latestChanges, MAX_NOTES, NOTE_LEN };

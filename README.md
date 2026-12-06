@@ -1,6 +1,6 @@
-# ⚡ TurboFex v2.3.9
+# ⚡ TurboFex v2.4.1
 
-# ⚡ TurboFex v2.3.9
+# ⚡ TurboFex v2.4.1
 
 **A WhatsApp bot that runs your groups and gives your chats tools, games and fun.**
 
@@ -18,8 +18,8 @@
 
 TurboFex protects groups from spam and links, welcomes new members, answers questions, makes stickers, plays games, and more.
 
-<!-- counts: 322 commands, 13 categories -->
-Members can use **321 commands in 13 categories** (the bot owner has even more, such as settings and diagnostics). Send `.menu` to see them all.
+<!-- counts: 311 commands, 13 categories -->
+Members can use **311 commands in 13 categories** (the bot owner has even more, such as settings and diagnostics). Send `.menu` to see them all.
 
 > ⚠️ **Please read:** WhatsApp does not officially allow bots, and a number used for a bot can be banned.
 > Use a **spare number** for the bot, never your main one.

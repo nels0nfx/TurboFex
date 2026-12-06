@@ -1,3 +1,20 @@
+TurboFex v2.4.1 - Production clean-up
+CHANGED IN THE NEXT VERSION
+- FIXED (answering "yes" to "Did you mean...?" now runs the command, in private chats and in groups, for the person who asked)
+- FIXED (commands no longer ask you to tag someone in a private chat)
+- FIXED (X / Twitter video links download more reliably)
+- NEW (dmall: admins send one private message to every member of a group, once)
+- NEW (tourl: turn a picture, video or file into a link)
+- NEW (anticall message: set your own reply for rejected calls)
+- NEW (hug, slap, kiss and similar commands send a matching GIF)
+- IMPROVED (advice, pickup, roast, compliment, truth, dare, joke and quote have more entries and avoid repeats)
+- IMPROVED (the chatbot and help ask know every command of the bot)
+- CHANGED (some rarely used games and tools were removed, and the buttons command is gone)
+
+TurboFex v2.4.0 - Clearer button test
+CHANGED IN THE NEXT VERSION
+- CHANGED (the button test now always replies and says whether buttons work on this account)
+
 TurboFex v2.3.9 - Copy and link buttons
 CHANGED IN THE NEXT VERSION
 - NEW (optional buttons to copy a pairing code or open your dashboard link, switched on by the owner after a test)

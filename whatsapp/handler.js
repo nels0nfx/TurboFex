@@ -177,6 +177,7 @@ async function handleMessageInner(sock, msg) {
   const prefix = store.effectivePrefix(); // empty in "no prefix" mode
 
   const botIds = [sock.user?.id, sock.user?.lid].filter(Boolean).map(num);
+  const personIds = (m, chat) => (chat.endsWith('@g.us') ? senderIds(m).filter((x) => x !== num(chat)) : senderIds(m)); // in a group the chat's own id is not a person
   const meKey = senderIds(msg)[0] || jid; // who is talking: the key of the short-term memory (last command, waiting question)
 
   // the console shows every message (gold, white and black lines; switch off with CONSOLE_CHAT=off)
@@ -252,7 +253,7 @@ async function handleMessageInner(sock, msg) {
 
   // the owner answers "Did you mean ...?" with a plain yes or no (no prefix): yes runs the corrected command as if it was typed
   if (!synthetic && text && context.hasAsk(jid)) {
-    const got = context.answer(jid, meKey, text);
+    const got = context.answer(jid, personIds(msg, jid), text);
     if (got) {
       if (got.answer === 'no') { sock.sendMessage(jid, { text: '👍 *Okay, I will leave it.*' }, { quoted: msg }).catch(() => {}); return; }
       return handleMessageInner(sock, got.ask.fixed);
@@ -313,14 +314,12 @@ async function handleMessageInner(sock, msg) {
         (c.groupOnly && !isGroup) || (!rr.isOwner && isGroup && store.getGroup(jid).disabled.includes(c.name))
       );
       const hit = intent.suggest(cmdName, commands, allowed);
-      if (!hit || !context.mayOffer(jid)) return;
+      if (!hit || !context.mayOffer(jid + '|' + meKey)) return;
       const tail = body.slice((rawName || '').length);
       const shown = `${prefix}${hit.name}${tail.trim() ? ' ' + tail.trim().slice(0, 40) : ''}`;
-      if (rr.isOwner) {
-        context.ask(jid, meKey, { fixed: context.withText(msg, prefix + hit.name + tail) });
-        return rawReply(`🤔 *Did you mean* \`${shown}\`?\n▸ _Send_ *yes* _to run it, or_ *no* _to cancel._`);
-      }
-      return rawReply(`🤔 *Did you mean* \`${shown}\`?\n▸ _Send it again like that._`);
+      // the person who made the typo can confirm it: it then runs as their own message, so every check is made again for them
+      context.ask(jid, personIds(msg, jid), { fixed: context.withText(msg, prefix + hit.name + tail) });
+      return rawReply(`🤔 *Did you mean* \`${shown}\`?\n▸ _Send_ *yes* _to run it, or_ *no* _to cancel._`);
     }
     return;
   }

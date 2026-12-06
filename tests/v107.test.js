@@ -31,9 +31,9 @@ const NEW = {
   group: ['lockdown', 'votekick', 'groupstats', 'catchup', 'topwarned', 'swearjar', 'announce', 'quiettime', 'welcomedm', 'weeklyrecap'],
   ai: ['explain', 'rewrite', 'describe', 'solve', 'caption', 'story', 'poem', 'brainstorm', 'persona', 'quizme'],
   media: ['spotify', 'facebook', 'twitter', 'pinterest', 'soundcloud', 'ytthumb', 'emojimix', 'tovideo', 'collage', 'resize'],
-  tools: ['calendar', 'dateadd', 'loan', 'interest', 'fuelcost', 'teams', 'shuffle', 'habit', 'shoplist', 'gradecalc'],
+  tools: ['calendar', 'dateadd', 'loan', 'interest', 'teams', 'shuffle'],
   lookup: ['movie', 'tvshow', 'rhyme', 'synonym', 'wordofday', 'namemeaning', 'dialcode', 'postcode', 'hadith', 'emojimeaning'],
-  fun: ['neverhaveiever', 'twotruths', 'hotseat', 'wordchain', 'storychain', 'spinwheel', 'memorygame', 'pet', 'battleship'],
+  fun: ['neverhaveiever', 'wordchain', 'spinwheel', 'pet'],
 };
 const CATEGORY = { group: 'group', ai: 'ai', media: ['download', 'media'], tools: 'tools', lookup: 'lookup', fun: ['fun', 'games'] };
 
@@ -92,9 +92,9 @@ const userText = (entry) => JSON.parse(entry.body).contents.map((c) => c.parts.m
 const png = (w = 80, h = 40) => sharp({ create: { width: w, height: h, channels: 3, background: '#3366cc' } }).png().toBuffer();
 
 // ---------------------------------------------------------------- all sixty
-test('all 59 new commands exist once, in the right category, with a description, and the AI knows them', () => {
+test('all 50 new commands exist once, in the right category, with a description, and the AI knows them', () => {
   const names = Object.values(NEW).flat();
-  assert.strictEqual(names.length, 59);
+  assert.strictEqual(names.length, 50);
   for (const [area, list] of Object.entries(NEW)) {
     for (const n of list) {
       const c = cmd(n);
@@ -555,7 +555,7 @@ test('calendar, dateadd', async () => {
   assert.match(last(await run('dateadd', 'banana')), /Usage/);
 });
 
-test('loan, interest, fuelcost, gradecalc give the right numbers', async () => {
+test('loan and interest give the right numbers', async () => {
   // 10000 at 12% for 2 years: 470.73 a month
   let t = last(await run('loan', '10000 12 2'));
   assert.match(t, /Monthly payment:\* 470\.73/);
@@ -569,20 +569,6 @@ test('loan, interest, fuelcost, gradecalc give the right numbers', async () => {
   t = last(await run('interest', '0 0 1 add 100'));
   assert.match(t, /You will have:\* 1,200\.00/);
   assert.match(last(await run('interest', 'abc')), /Usage/);
-  t = last(await run('fuelcost', '120 8 1.5 return'));
-  assert.match(t, /240 km/);
-  assert.match(t, /19\.2 litres/);
-  assert.match(t, /Total:\* 28\.80/);
-  assert.match(last(await run('fuelcost', '120')), /Usage/);
-  // grades
-  assert.match(last(await run('gradecalc', '70 80 90')), /Average:\* 80%/);
-  assert.match(last(await run('gradecalc', '70x50 90x50')), /Final grade:\* 80%/);
-  assert.match(last(await run('gradecalc', '60x50 need 80')), /You need 100%/);
-  assert.match(last(await run('gradecalc', '60x50 need 90')), /not possible any more/);
-  assert.match(last(await run('gradecalc', '90x50 need 40')), /nothing more/);
-  assert.match(last(await run('gradecalc', '90x50 need 70')), /You need 50% on the rest/);
-  assert.match(last(await run('gradecalc', '70x30 80')), /weight for every mark/);
-  assert.match(last(await run('gradecalc', '')), /Usage/);
 });
 
 test('teams, shuffle', async () => {
@@ -599,39 +585,6 @@ test('teams, shuffle', async () => {
   t = last(await run('shuffle', 'a, b, c, d'));
   assert.deepStrictEqual([...t.matchAll(/\*\d\.\* (\w)/g)].map((x) => x[1]).sort(), ['a', 'b', 'c', 'd']);
   assert.match(last(await run('shuffle', 'only')), /Usage/);
-});
-
-test('habit keeps a streak across days, shoplist is shared by the chat', async () => {
-  const real = Date.now;
-  let now = real();
-  Date.now = () => now;
-  try {
-    const user = { myJid: M(60) };
-    assert.match(last(await run('habit', '', user)), /No habits yet/);
-    assert.match(last(await run('habit', 'add drink water', user)), /Habit added/);
-    assert.match(last(await run('habit', 'add drink water', user)), /already have/);
-    assert.match(last(await run('habit', 'done', user)), /streak:\* 1 day/i);
-    assert.match(last(await run('habit', 'done 1', user)), /already done today/);
-    now += 86400000;
-    assert.match(last(await run('habit', 'done water', user)), /Streak:\* 2 days \(your best!\)/);
-    now += 86400000;
-    assert.match(last(await run('habit', '', user)), /🔥 2/, 'alive until the end of the next day');
-    now += 2 * 86400000;
-    assert.match(last(await run('habit', '', user)), /🔥 0 _\(best 2\)/, 'the streak is over');
-    assert.match(last(await run('habit', 'done 1', user)), /Streak:\* 1 day/);
-    assert.match(last(await run('habit', 'remove 1', user)), /Removed/);
-    assert.match(last(await run('habit', 'remove 1', user)), /Usage/);
-  } finally { Date.now = real; }
-
-  const jid = newGroup();
-  assert.match(last(await run('shoplist', '', { jid })), /list is empty/);
-  assert.match(last(await run('shoplist', 'add milk, eggs, bread', { jid })), /Added 3 items[\s\S]*1\.\* milk[\s\S]*3\.\* bread/);
-  assert.match(last(await run('shoplist', 'done 2', { jid, myJid: B1 })), /2\.\* ✅ ~eggs~/, 'everybody in the chat can use it');
-  assert.match(last(await run('shoplist', 'remove 1', { jid })), /1\.\* ✅ ~eggs~[\s\S]*2\.\* bread/);
-  assert.strictEqual((await run('shoplist', 'clear', { jid, isAdmin: false })).out.length, 0, 'members cannot clear it');
-  assert.match(last(await run('shoplist', 'clear', { jid })), /cleared/);
-  assert.match(last(await run('shoplist', 'add ' + Array.from({ length: 51 }, (_, i) => `item${i}`).join(','), { jid })), /hold 50/);
-  assert.match(last(await run('shoplist', 'add one', { jid: newGroup() })), /Added 1 item\b/, 'another chat has its own list');
 });
 
 // ---------------------------------------------------------------- lookups
@@ -700,69 +653,19 @@ test('namemeaning and emojimeaning use the AI', async () => {
 });
 
 // ---------------------------------------------------------------- fun
-test('neverhaveiever does not repeat, hotseat picks a member, spinwheel announces a winner', async () => {
+test('neverhaveiever does not repeat, spinwheel announces a winner', async () => {
   const jid = newGroup();
   const seen = new Set();
   for (let i = 0; i < 30; i++) seen.add(last(await run('neverhaveiever', '', { jid })));
   assert.strictEqual(seen.size, 30, 'no repeats in 30 rounds');
   assert.match([...seen][0], /Never have I ever\.\.\./);
 
-  let m = await run('hotseat', '');
-  assert.match(last(m), /HOT SEAT[\s\S]*is in the hot seat/);
-  assert.strictEqual(m.extra[0].mentions.length, 1);
-  m = mention(mk(), D1);
-  await cmd('hotseat').run(m.ctx);
-  assert.deepStrictEqual(m.extra[0].mentions, [D1]);
-
-  m = await run('spinwheel', 'pizza, burgers, sushi');
+  const m = await run('spinwheel', 'pizza, burgers, sushi');
   const finals = m.sent.filter((s) => s.c.edit).map((s) => s.c.text);
   assert.ok(finals.length >= 4, 'it spins, then stops');
   assert.match(finals[finals.length - 1], /The wheel stopped![\s\S]*(pizza|burgers|sushi)/);
   assert.match(last(await run('spinwheel', 'only')), /Usage/);
   assert.match(last(await run('spinwheel', Array.from({ length: 21 }, (_, i) => `o${i}`).join(','))), /20 choices/);
-});
-
-test('twotruths: needs an admin bot, hides the message, mixes the statements, votes and reveal', async () => {
-  const jid = newGroup();
-  assert.match(last(await run('twotruths', '', { jid })), /Two truths and a lie/);
-  assert.match(last(await run('twotruths', 'one | two', { jid })), /Two truths and a lie/);
-  assert.match(last(await run('twotruths', 'a | b | c', { jid, isBotAdmin: false })), /admin rights/);
-  let m = await run('twotruths', 'I can swim | I have a twin | I have been to Mars', { jid });
-  assert.deepStrictEqual(m.sent[0].c.delete.id, 'M1', 'the message with the answer is deleted');
-  const board = m.sent[1].c.text;
-  assert.match(board, /\*1\.\*[\s\S]*\*2\.\*[\s\S]*\*3\.\*/);
-  const lieAt = [...board.matchAll(/\*(\d)\.\* (.*)/g)].find((x) => x[2] === 'I have been to Mars')[1];
-  assert.match(last(await run('twotruths', 'a | b | c', { jid })), /round is running/);
-  assert.match(last(await run('twotruths', lieAt, { jid, myJid: A1 })), /cannot vote/, 'the writer cannot vote');
-  await run('twotruths', lieAt, { jid, myJid: B1 });
-  const wrong = ['1', '2', '3'].filter((x) => x !== lieAt);
-  await run('twotruths', wrong[0], { jid, myJid: C1 });
-  assert.match(last(await run('twotruths', wrong[1], { jid, myJid: D1 })), /3 votes/);
-  assert.strictEqual((await run('twotruths', 'reveal', { jid, myJid: E1, isAdmin: false })).out.length, 0, 'only the writer or an admin');
-  const r = last(await run('twotruths', 'reveal', { jid, myJid: A1 }));
-  assert.match(r, new RegExp(`lie was number ${lieAt}[\\s\\S]*Mars`));
-  assert.match(r, /1 of 3 guessed right \(33%\)/);
-  // a message that cannot be deleted cancels the round
-  const bad = mk({ jid: newGroup() });
-  bad.sock.sendMessage = async () => { throw new Error('forbidden'); };
-  bad.ctx.rest = 'a | b | c';
-  await cmd('twotruths').run(bad.ctx);
-  assert.match(last(bad), /could not hide your message/);
-});
-
-test('storychain: start, add, no two in a row, read, end', async () => {
-  const jid = newGroup();
-  assert.match(last(await run('storychain', '', { jid })), /No story is running/);
-  assert.match(last(await run('storychain', 'start', { jid })), /first line/);
-  assert.match(last(await run('storychain', 'start One night a taxi stopped.', { jid })), /new story begins/);
-  assert.match(last(await run('storychain', 'start Another', { jid })), /already running/);
-  assert.match(last(await run('storychain', 'The driver was a ghost.', { jid })), /let somebody else/i);
-  assert.match(last(await run('storychain', 'The driver was a ghost.', { jid, myJid: B1 })), /sentence 2/);
-  assert.match(last(await run('storychain', 'He wanted a free ride.', { jid, myJid: C1 })), /sentence 3/);
-  assert.match(last(await run('storychain', 'read', { jid })), /One night a taxi stopped\. The driver was a ghost\. He wanted a free ride\./);
-  assert.strictEqual((await run('storychain', 'end', { jid, myJid: D1, isAdmin: false })).out.length, 0, 'only the starter or an admin');
-  assert.match(last(await run('storychain', 'end', { jid })), /THE END[\s\S]*3 sentences by 3 writers/);
-  assert.match(last(await run('storychain', 'read', { jid })), /No story is running/);
 });
 
 test('pet: adopt, feed, play, sleep, waiting times, hunger and leaving', async () => {
@@ -841,78 +744,8 @@ test('wordchain: turns, the first letter, no repeats, out when too slow, the las
   clearTimeout(g.turnTimer);
 });
 
-test('memorygame: the row is shown, hidden, and the first correct answer wins', async () => {
-  const h = games.memorygame;
-  h.settings.showMs = 5;
-  h.settings.perEmojiMs = 1;
-  const [p1, p2] = [P(4), P(5)];
-  const f = fakeFor([p1, p2]);
-  const g = Object.assign({ players: [p1, p2], roundId: 1, phase: 'playing', series: { round: 2, total: 6, scores: {} } }, h.create({}, [p1, p2]));
-  f.ctx.game = g;
-  await h.onStart(f.ctx);
-  assert.strictEqual(g.sequence.length, 4, 'round 2 has 4 emojis');
-  assert.ok(f.sent.some((s) => s.edit), 'the row was hidden by editing the message');
-  assert.strictEqual(g.ready, true);
-  await say(h, f, p1, '🍎🍎'); // wrong length: ignored
-  assert.strictEqual(f.sent.ended, undefined);
-  const wrong = g.sequence.map((e) => (e === '🍎' ? '🍌' : '🍎'));
-  await say(h, f, p1, wrong.join(' '));
-  assert.match(f.sent[f.sent.length - 1].text, /Not quite/);
-  assert.strictEqual(f.sent.ended, undefined);
-  await say(h, f, p2, g.sequence.join(' '));
-  assert.strictEqual(f.sent.ended.jid, p2.jid);
-  assert.strictEqual(g.ready, false);
-  // before the row is hidden nothing counts
-  const g2 = Object.assign({ players: [p1], sequence: ['🍎', '🍌'], ready: false }, {});
-  const f2 = fakeFor([p1]);
-  f2.ctx.game = g2;
-  await say(h, f2, p1, '🍎🍌');
-  assert.strictEqual(f2.sent.ended, undefined);
-});
-
-test('battleship: hits, misses, sinking, the end by victory and by running out of shots', async () => {
-  const h = games.battleship;
-  const [p1, p2] = [P(6), P(7)];
-  const g = Object.assign({ players: [p1, p2] }, h.create({}, [p1, p2]));
-  assert.strictEqual(g.ships.length, 3);
-  assert.strictEqual(new Set(g.ships.flatMap((s) => s.cells)).size, 7, 'the ships never overlap');
-  for (let i = 0; i < 30; i++) assert.ok(h.place().every((s) => s.cells.every((c) => c.split(',').every((n) => n >= 0 && n < 6))), 'inside the sea');
-  g.ships = [{ name: 'Cruiser', cells: ['0,0', '1,0', '2,0'], hits: new Set() }, { name: 'Destroyer', cells: ['0,2', '0,3'], hits: new Set() }];
-  const f = fakeFor([p1, p2]);
-  f.ctx.game = g;
-  await say(h, f, p1, 'hello'); // chatting is ignored
-  assert.strictEqual(g.shots, 20);
-  await say(h, f, p1, 'f6');
-  assert.match(f.sent[f.sent.length - 1].text, /miss/);
-  assert.strictEqual(g.shots, 19);
-  await say(h, f, p2, 'F6');
-  assert.match(f.sent[f.sent.length - 1].text, /already fired/);
-  assert.strictEqual(g.shots, 19, 'a repeated square costs nothing');
-  await say(h, f, p1, 'a1');
-  assert.match(f.sent[f.sent.length - 1].text, /hit/);
-  await say(h, f, p2, '1b'); // the other way round works too
-  await say(h, f, p1, 'c1');
-  assert.match(f.sent[f.sent.length - 1].text, /SANK the Cruiser/);
-  await say(h, f, p2, 'a3');
-  await say(h, f, p2, 'a4');
-  const final = f.sent[f.sent.length - 1].text;
-  assert.match(final, /whole fleet is sunk with \d+ shots to spare/);
-  assert.match(final, /hits\)/);
-  assert.ok(Array.isArray(f.sent.ended) && f.sent.ended.length === 2);
-  // out of shots
-  const g2 = Object.assign({ players: [p1] }, h.create({}, [p1]));
-  g2.shots = 1;
-  const f2 = fakeFor([p1]);
-  f2.ctx.game = g2;
-  const free = ['a', 'b', 'c', 'd', 'e', 'f'].flatMap((c) => [1, 2, 3, 4, 5, 6].map((r) => `${c}${r}`)).find((s) => !g2.ships.some((sh) => sh.cells.includes(`${'abcdef'.indexOf(s[0])},${Number(s[1]) - 1}`)));
-  await say(h, f2, p1, free);
-  assert.match(f2.sent[f2.sent.length - 1].text, /Out of shots[\s\S]*🚢/);
-  assert.strictEqual(f2.sent.ended, true);
-  assert.match(h.onTimeout(g2).text, /Time is up/);
-});
-
 test('the new games start through the engine and the admin starts them solo', async () => {
-  for (const [name, type] of [['battleship', 'battleship'], ['wordchain', 'wordchain'], ['memorygame', 'memorygame']]) {
+  for (const [name, type] of [['wordchain', 'wordchain']]) {
     const jid = newGroup();
     const m = mk({ jid });
     m.ctx.args = name === 'wordchain' ? [] : ['solo'];
@@ -930,11 +763,11 @@ test('the new games start through the engine and the admin starts them solo', as
     assert.ok(games.canEnd(g, m.ctx.myIds), 'the players may end it');
     games.end(jid);
   }
-  assert.ok(['battleship', 'wordchain', 'memorygame'].every((n) => cmd(n).adminOnly && cmd(n).category === 'games'));
+  assert.ok(['wordchain'].every((n) => cmd(n).adminOnly && cmd(n).category === 'games'));
 });
 
 test('every new command that needs an argument says how to use it when it gets none', async () => {
-  const needsText = ['explain', 'rewrite', 'story', 'poem', 'brainstorm', 'quizme', 'spotify', 'facebook', 'twitter', 'pinterest', 'soundcloud', 'ytthumb', 'emojimix', 'dateadd', 'loan', 'interest', 'fuelcost', 'teams', 'shuffle', 'gradecalc', 'movie', 'tvshow', 'rhyme', 'synonym', 'namemeaning', 'dialcode', 'postcode', 'emojimeaning', 'spinwheel', 'announce', 'resize'];
+  const needsText = ['explain', 'rewrite', 'story', 'poem', 'brainstorm', 'quizme', 'spotify', 'facebook', 'twitter', 'pinterest', 'soundcloud', 'ytthumb', 'emojimix', 'dateadd', 'loan', 'interest', 'teams', 'shuffle', 'movie', 'tvshow', 'rhyme', 'synonym', 'namemeaning', 'dialcode', 'postcode', 'emojimeaning', 'spinwheel', 'announce', 'resize'];
   for (const n of needsText) {
     const t = last(await run(n, ''));
     assert.ok(t && /usage|send a|write|example|resize|\bsend\b|\bname\b|\blink\b|\bemojis?\b|prefix|\.${n}/i.test(t) || t.includes(`.${n}`), `${n} explains itself: ${t.slice(0, 60)}`);

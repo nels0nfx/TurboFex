@@ -62,12 +62,12 @@ test('the 49 new commands are all there, in the right categories, with a descrip
       assert.strictEqual(typeof c.run, 'function');
     }
   }
-  assert.strictEqual(count, 49);
+  assert.strictEqual(count, 51);
   assert.deepStrictEqual(group.map((c) => c.name), ['listonline', 'newmembers', 'staff', 'nickname', 'kickall', 'kicklist']);
 });
 
 test('every new command shows a helpful hint (with the prefix) when it is used with nothing', async () => {
-  const needInput = ['hug', 'slap', 'kiss', 'love', 'country', 'pokemon', 'anime', 'book', 'npm', 'holiday', 'sunrise', 'isup', 'dns', 'wordcount', 'upper', 'lower', 'leet', 'zalgo', 'ascii', 'roman', 'color', 'tip', 'percent', 'discount', 'timer', 'kicklist'];
+  const needInput = ['hug', 'slap', 'kiss', 'love', 'country', 'pokemon', 'anime', 'book', 'npm', 'holiday', 'sunrise', 'isup', 'dns', 'wordcount', 'leet', 'zalgo', 'ascii', 'roman', 'color', 'tip', 'percent', 'discount', 'kicklist'];
   const all = [...fun, ...lookups, ...tools, ...group];
   for (const name of needInput) {
     const out = await run(find(all, name), '');
@@ -105,7 +105,7 @@ test('love: the same two names always give the same score, in any order', async 
 test('pickup, fortune and bored work with no internet; the web ones fall back or say the service is down', async () => {
   for (const name of ['pickup', 'fortune', 'bored']) assert.ok((await run(find(fun, name))).text.length > 20);
   for (const name of ['dadjoke', 'catfact', 'dogfact']) assert.ok((await down(find(fun, name))).text.length > 20, `${name} falls back to its saved list`);
-  assert.match((await down(find(fun, 'advice'))).text, /not answering/);
+  assert.ok((await down(find(fun, 'advice'))).text.length > 10, 'advice has its own library and needs no web');
   assert.match((await down(find(fun, 'cat'))).text, /not answering/);
   assert.match((await down(find(fun, 'dog'))).text, /not answering/);
 });
@@ -120,7 +120,7 @@ test('dadjoke, advice and catfact use the web answer when there is one', async (
   };
   await withFakeWeb(fake, async () => {
     assert.match((await run(find(fun, 'dadjoke'))).text, /A test joke/);
-    assert.match((await run(find(fun, 'advice'))).text, /Test advice/);
+    assert.ok((await run(find(fun, 'advice'))).text.length > 10);
     assert.match((await run(find(fun, 'catfact'))).text, /Test cat fact/);
     assert.match((await run(find(fun, 'dogfact'))).text, /Test dog fact/);
   });
@@ -258,9 +258,7 @@ test('dns lists records, handles missing domains and refuses bad types', async (
 });
 
 // ---------------------------------------------------------------- tools
-test('upper, lower, leet, wordcount, uuid, roman', async () => {
-  assert.strictEqual((await run(find(tools, 'upper'), 'hello there')).text, 'HELLO THERE');
-  assert.strictEqual((await run(find(tools, 'lower'), 'HELLO There')).text, 'hello there');
+test('leet, wordcount, uuid, roman', async () => {
   assert.strictEqual((await run(find(tools, 'leet'), 'test')).text, '7357');
   const wc = (await run(find(tools, 'wordcount'), 'The quick brown fox. Jumps high!')).text;
   assert.match(wc, /Words:\* 6/);
@@ -272,13 +270,6 @@ test('upper, lower, leet, wordcount, uuid, roman', async () => {
   assert.match((await run(find(tools, 'roman'), 'MMXXVI')).text, /2026/);
   assert.match((await run(find(tools, 'roman'), 'IIII')).text, /Write a number/);
   assert.match((await run(find(tools, 'roman'), '4000')).text, /1 to 3999/);
-});
-
-test('upper works on the message that was replied to', async () => {
-  const cmd = find(tools, 'upper');
-  const replies = [];
-  await cmd.run({ rest: '', prefix: '.', reply: async (t) => replies.push(t), msg: { message: { extendedTextMessage: { text: '.upper', contextInfo: { quotedMessage: { conversation: 'quoted words' }, stanzaId: 'S', participant: OTHER } } } } });
-  assert.strictEqual(replies[0], 'QUOTED WORDS');
 });
 
 test('zalgo keeps the letters, ascii draws block letters', async () => {
@@ -331,20 +322,6 @@ test('timestamp converts both ways in the bot time zone', async () => {
   assert.strictEqual(shown, '25/12/2026, 10:00', 'a date typed in the bot time zone comes back the same');
   assert.match((await run(find(tools, 'timestamp'), '2026-02-31')).text, /Write a Unix number/);
   assert.match((await run(find(tools, 'timestamp'), '')).text, /Unix \(seconds\)/);
-});
-
-test('timer saves a reminder that tags the person, and refuses bad times', async () => {
-  const before = store.reminders().length;
-  const out = await run(find(tools, 'timer'), '10m pizza');
-  assert.match(out.text, /Timer set for/);
-  const list = store.reminders();
-  assert.strictEqual(list.length, before + 1);
-  const mine = list[list.length - 1];
-  assert.match(mine.text, /pizza/);
-  assert.ok(mine.at > Date.now() + 9 * 60000 && mine.at < Date.now() + 11 * 60000);
-  store.removeReminder(mine.id);
-  assert.match((await run(find(tools, 'timer'), 'soon')).text, /Say how long/);
-  assert.match((await run(find(tools, 'timer'), '5s')).text, /Say how long/);
 });
 
 // ---------------------------------------------------------------- group
@@ -519,14 +496,14 @@ test('through the handler: the new commands are registered, and chatting is reme
   store.setMode('public');
   try {
     assert.match(await say(MEMBER, '.roman 2026'), /MMXXVI/);
-    assert.match(await say(MEMBER, '.upper hello'), /HELLO/);
+    assert.match(await say(MEMBER, '.leet test'), /7357/);
     assert.match(await say(MEMBER, '.listonline'), /Ada|\+27833333333|Active in the last/, 'the earlier messages were remembered');
     assert.match(await say(MEMBER, '.love Ada & Tunde'), /Love meter/);
     // an admin-only command stays silent for a plain member
     assert.strictEqual(await say(MEMBER, '.kickall'), '');
     assert.strictEqual(await say(MEMBER, '.kicklist @27822222222'), '');
     // the menu lists the new commands
-    for (const [cat, name] of [['fun', 'hug'], ['lookup', 'country'], ['tools', 'timer'], ['group', 'listonline']]) {
+    for (const [cat, name] of [['fun', 'hug'], ['lookup', 'country'], ['tools', 'roman'], ['group', 'listonline']]) {
       assert.ok((await say(MEMBER, `.menu ${cat}`)).includes(name), `${name} is in the ${cat} menu`);
     }
     assert.match(await say(MEMBER, '.menu kickall'), /confirm/, 'help for one command');

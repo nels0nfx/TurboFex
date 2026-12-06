@@ -8,12 +8,9 @@ const captcha = require('../whatsapp/captcha');
 const chatbot = require('../whatsapp/chatbot');
 const ai = require('../core/ai');
 const bj = require('../whatsapp/play/blackjack');
-const mines = require('../whatsapp/play/mines');
 const hl = require('../whatsapp/play/higherlower');
-const bingo = require('../whatsapp/play/bingo');
 const flags = require('../whatsapp/play/flags');
 const capitals = require('../whatsapp/play/capitals');
-const typerace = require('../whatsapp/play/typerace');
 const presence = require('../whatsapp/presence');
 const { info: CATEGORIES } = require('../whatsapp/categories');
 
@@ -75,20 +72,6 @@ test('blackjack: hand values, naturals and the dealer', async () => {
   assert.ok(col.out.includes('<end>'), 'the game ends after the last player');
 });
 
-test('mines: a mine knocks a player out, the last player standing wins', async () => {
-  const g = mines.create({}, [A, B]);
-  g.players = [A, B];
-  g.mines = new Set([1, 2, 3, 4, 5]);
-  const col = collector();
-  await mines.onMessage({ game: g, text: '10', who: B, ...col });
-  assert.match(col.out.at(-1), /not your turn/);
-  await mines.onMessage({ game: g, text: '10', who: A, ...col }); // safe
-  assert.strictEqual(g.score['27811111111'], 1);
-  await mines.onMessage({ game: g, text: '1', who: B, ...col }); // mine: B is out, A is the last one
-  assert.ok(col.out.includes('<end>'));
-  assert.match(col.out.join(' '), /Winner/);
-});
-
 test('higher or lower: wrong players are out, the last one wins', async () => {
   const g = hl.create({}, [A, B]);
   g.players = [A, B];
@@ -113,21 +96,7 @@ test('higher or lower: wrong players are out, the last one wins', async () => {
   assert.match(col.out.join(' '), /Winner/);
 });
 
-test('bingo: numbers are drawn and the first complete card wins', async () => {
-  const g = bingo.create({}, [A, B]);
-  g.players = [A, B];
-  g.cards = [[1, 2, 3], [4, 5, 6]];
-  g.pool = [3, 2, 1, 9, 8]; // popped from the end: 8, 9, 1, 2, 3
-  const col = collector();
-  await bingo.onStart({ game: g, ...col });
-  const step = () => col.out.filter((x) => x.later).at(-1).fn();
-  for (let i = 0; i < 5 && !col.out.includes('<end>'); i++) step();
-  assert.ok(col.out.includes('<end>'));
-  assert.match(col.out.join(' '), /BINGO/);
-  assert.strictEqual(g.drawn.at(-1), 3);
-});
-
-test('flags, capitals and typing race: data is sound and answers are matched', async () => {
+test('flags and capitals: data is sound and answers are matched', async () => {
   assert.strictEqual(flags.flag('NG'), '🇳🇬');
   assert.ok(flags.COUNTRIES.every(([iso, name]) => /^[A-Z]{2}$/.test(iso) && name));
   assert.ok(capitals.CAPITALS.every(([country, capital]) => country && capital));
@@ -138,11 +107,6 @@ test('flags, capitals and typing race: data is sound and answers are matched', a
   const col2 = collector();
   await capitals.onMessage({ game: { country: 'Nigeria', capital: 'Abuja', answers: ['Abuja'] }, text: 'abuja!', who: A, ...col2 });
   assert.ok(col2.out.includes('<end>'));
-  const col3 = collector();
-  const tg = { sentence: 'Slow and steady wins the race', startedAt: Date.now() - 4000 };
-  await typerace.onMessage({ game: tg, text: 'slow and steady wins the race.', who: A, ...col3 });
-  assert.ok(col3.out.includes('<end>'));
-  assert.match(col3.out.join(' '), /words per minute/);
 });
 
 test('new games: admins start, members cannot, members join (also when the bot is private)', async () => {
@@ -152,7 +116,7 @@ test('new games: admins start, members cannot, members join (also when the bot i
   const say = (w, text) => handler.handleMessage(sock, { key: { remoteJid: G5, participant: w, id: `Y${++n}`, fromMe: false }, message: { conversation: text }, messageTimestamp: Math.floor(Date.now() / 1000) });
   for (const mode of ['public', 'private']) {
     store.setMode(mode);
-    for (const game of ['blackjack', 'higherlower', 'mines', 'typerace', 'flags', 'capitals', 'bingo']) {
+    for (const game of ['blackjack', 'higherlower', 'flags', 'capitals']) {
       await say(M, `.${game}`);
       await settle();
       assert.ok(!games.get(G5), `${mode}: a member cannot start ${game}`);
@@ -307,7 +271,7 @@ test('tools: morse, binary, bmi and split', async () => {
   store.setMode('public');
   sent.length = 0;
   const me = '27888881111@s.whatsapp.net';
-  for (const t of ['.morse sos', '.morse ... --- ...', '.binary hi', '.binary 01101000 01101001', '.bmi 70 175', '.split 5000 4 10', '.timein Tokyo']) await handler.handleMessage(sock, dm(me, t));
+  for (const t of ['.morse sos', '.morse ... --- ...', '.binary hi', '.binary 01101000 01101001', '.bmi 70 175', '.split 5000 4 10', '.time Tokyo']) await handler.handleMessage(sock, dm(me, t));
   await settle();
   const all = texts().join('\n');
   assert.match(all, /\.\.\. --- \.\.\./);

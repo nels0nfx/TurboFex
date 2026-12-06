@@ -45,7 +45,6 @@ test('tool replies are translated and the command stays in code marks', () => {
   assert.strictEqual(i18n.translate('Example: .note add buy bread', 'es'), 'Ejemplo: .note add comprar pan');
   assert.strictEqual(i18n.translate('✅ *Note 3 saved.*', 'en'), '✅ *Note 3 saved.*');
   assert.ok(i18n.translate('*Usage:* `.crypto btc`', 'pt').startsWith('*Uso:*'));
-  assert.ok(i18n.translate('🔥 *Streak:* 3 days', 'es').includes('3 días'));
 });
 
 test('words that are not messages stay as they are', () => {

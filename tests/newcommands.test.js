@@ -7,8 +7,6 @@ const handler = require('../whatsapp/handler');
 const protect = require('../whatsapp/protect');
 const presence = require('../whatsapp/presence');
 const wordle = require('../whatsapp/play/wordle');
-const c4 = require('../whatsapp/play/connect4');
-const duel = require('../whatsapp/play/duel');
 const riddle = require('../whatsapp/play/riddle');
 const emojiquiz = require('../whatsapp/play/emojiquiz');
 const web = require('../core/web');
@@ -60,58 +58,6 @@ test('wordle: a game can be won and lost', async () => {
   for (const w of ['about', 'above', 'actor', 'adult', 'after', 'again']) await wordle.onMessage({ game: lost, text: w, who: A, ...c2 });
   assert.ok(c2.out.includes('<end>'));
   assert.match(c2.out.join(' '), /ZZZZZ/);
-});
-
-test('connect 4: four in a row wins in every direction, full columns are refused', () => {
-  const b = c4.emptyBoard();
-  for (let i = 0; i < 3; i++) c4.drop(b, 0, 'R');
-  const r = c4.drop(b, 0, 'R');
-  assert.ok(c4.wins(b, r, 0), 'vertical');
-  const h = c4.emptyBoard();
-  let last;
-  for (let c = 2; c < 6; c++) last = [c4.drop(h, c, 'Y'), c];
-  assert.ok(c4.wins(h, ...last), 'horizontal');
-  const d = c4.emptyBoard();
-  c4.drop(d, 0, 'R');
-  c4.drop(d, 1, 'Y'); c4.drop(d, 1, 'R');
-  c4.drop(d, 2, 'Y'); c4.drop(d, 2, 'Y'); c4.drop(d, 2, 'R');
-  c4.drop(d, 3, 'Y'); c4.drop(d, 3, 'Y'); c4.drop(d, 3, 'Y');
-  const row = c4.drop(d, 3, 'R');
-  assert.ok(c4.wins(d, row, 3), 'diagonal');
-  const f = c4.emptyBoard();
-  for (let i = 0; i < 6; i++) c4.drop(f, 4, i % 2 ? 'R' : 'Y');
-  assert.strictEqual(c4.drop(f, 4, 'R'), -1);
-});
-test('connect 4: turns are kept and the winner is announced', async () => {
-  const g = c4.create({}, [A, B]);
-  const c = collector();
-  await c4.onMessage({ game: g, text: '1', who: B, ...c });
-  assert.match(c.out.at(-1), /not your turn/);
-  for (let i = 0; i < 3; i++) {
-    await c4.onMessage({ game: g, text: '1', who: A, ...c });
-    await c4.onMessage({ game: g, text: '2', who: B, ...c });
-  }
-  await c4.onMessage({ game: g, text: '1', who: A, ...c });
-  assert.ok(c.out.includes('<end>'));
-  assert.match(c.out.at(-1), /wins/);
-});
-
-test('duel: attack, defend, heal and a winner', async () => {
-  const a = '27844440001@s.whatsapp.net';
-  const b = '27844440002@s.whatsapp.net';
-  const G = '120363000000000002@g.us';
-  const g = duel.create({}, [who(a), who(b)]);
-  const c = collector();
-  await duel.onMessage({ game: g, text: '1', who: who(b), ...c });
-  assert.match(c.out.at(-1), /not your turn/);
-  await duel.onMessage({ game: g, text: '3', who: who(a), ...c });
-  assert.strictEqual(g.a.hp, 100, 'healing never goes over 100');
-  g.b.hp = 5;
-  await duel.onMessage({ game: g, text: '2', who: who(b), ...c });
-  g.b.guard = false;
-  await duel.onMessage({ game: g, text: '1', who: who(a), rand: () => 0.5, ...c });
-  assert.ok(c.out.includes('<end>'));
-  assert.match(c.out.join(' '), /wins the duel/);
 });
 
 test('riddles and emoji quiz: answers are matched loosely, and every item has an answer', async () => {
@@ -303,7 +249,7 @@ test('games: members cannot start one, admins can, everybody joins', async () =>
   const say = (who, text) => handler.handleMessage(sock, { key: { remoteJid: G2, participant: who, id: `G${++n}`, fromMe: false }, message: { conversation: text }, messageTimestamp: Math.floor(Date.now() / 1000) });
   for (const mode of ['public', 'private']) {
     store.setMode(mode);
-    for (const game of ['wordle', 'riddle', 'emojiquiz', 'connect4', 'duel', 'tictactoe', 'trivia']) {
+    for (const game of ['wordle', 'riddle', 'emojiquiz', 'tictactoe', 'trivia']) {
       sent.length = 0;
       await say(M, `.${game}`); // a member
       await settle();

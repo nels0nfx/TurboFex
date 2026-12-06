@@ -14,7 +14,7 @@ const count = (s, ch) => s.split(ch).length - 1;
 
 test('every language has the same fun and games messages, changing parts and code marks', () => {
   const keys = Object.keys(require('../core/lang/fun-fr'));
-  assert.ok(keys.length > 150);
+  assert.ok(keys.length > 100);
   for (const code of CODES) {
     const lang = require(`../core/lang/fun-${code}`);
     assert.deepStrictEqual(Object.keys(lang), keys, `${code} must list the same messages in the same order`);
@@ -28,7 +28,8 @@ test('every language has the same fun and games messages, changing parts and cod
 
 test('the English texts are still written like that in the bot', () => {
   const dir = path.join(ROOT, 'commands');
-  const src = fs.readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n')
+  const lib = path.join(ROOT, 'core', 'content'); // the fun libraries (truth, dare, ...) are data files, not command code
+  const src = [...fs.readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')), ...fs.readdirSync(lib).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(lib, f), 'utf8'))].join('\n')
     .replace(/\\`/g, '`').replace(/\\'/g, "'").replace(/\\n/g, '\n').replace(/\{a\}|\{b\}/g, '{}');
   const missing = [];
   for (const k of Object.keys(require('../core/lang/fun-fr'))) {

@@ -96,6 +96,4 @@ test('the Empire of Fex is gone: no files, no commands, no bets', () => {
   for (const f of ['careers', 'estates', 'god', 'government', 'inventory', 'market', 'realm', 'society', 'trade']) assert.ok(!fs.existsSync(path.join(__dirname, `../commands/${f}.js`)), f);
   const handler = require('../whatsapp/handler');
   for (const c of ['purse', 'daily', 'realm', 'fish', 'career', 'work', 'guild', 'dungeon', 'auction', 'election', 'god']) assert.ok(!handler.resolveCommand(c), `${c} is removed`);
-  const duel = require('../whatsapp/play/duel');
-  assert.ok(!('settle' in duel));
 });

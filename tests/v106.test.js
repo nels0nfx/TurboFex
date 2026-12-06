@@ -67,7 +67,7 @@ test('the AI finds the commands a question is about, with who may use them', () 
   assert.match(kick, /\.kick \(also: \.remove\)/);
   assert.match(kick, /group admins only/);
   assert.match(kick, /the bot must be a group admin/);
-  assert.ok(!/\.groupinfo/.test(kick), 'a word like "group" does not drag in unrelated commands');
+  assert.ok(!/\.groupinfo/.test(kick.split('ALL COMMANDS YOU MAY TALK ABOUT')[0]), 'a word like "group" does not drag in unrelated commands');
   assert.match(member('how do I make a sticker?'), /\.sticker/);
   assert.match(member('what can you do?'), /CATEGORIES \(/);
   assert.match(member('show me all games commands'), /ALL GAMES COMMANDS/);
@@ -94,7 +94,7 @@ test('the knowledge is built from the real bot, so it follows updates: version, 
 });
 
 test('size: the knowledge for one question stays small enough for free AI services', () => {
-  for (const q of QUESTIONS) assert.ok(knowledge.forQuestion({ question: q, commandList: all, isOwner: true, isRealOwner: true }).length <= 7500, q);
+  for (const q of QUESTIONS) assert.ok(knowledge.forQuestion({ question: q, commandList: all, isOwner: true, isRealOwner: true }).length <= 14000, q);
 });
 
 test('notes taught by the owner: add, list, remove, no secrets, a limit', () => {

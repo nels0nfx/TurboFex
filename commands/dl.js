@@ -1,5 +1,6 @@
 // Downloads a video from a link (YouTube, TikTok, Instagram, Facebook, X and most other sites) or from a name.
 const { downloadVideo, explain } = require('../core/ytdlp');
+const xmedia = require('../core/xmedia');
 
 module.exports = {
   name: 'dl',
@@ -11,6 +12,16 @@ module.exports = {
   description: 'Download a video from a link or a name (up to 720p): dl <link or name>. For music use play',
   async run({ sock, jid, msg, rest, reply, prefix, isOwner }) {
     if (!rest) return reply(`📥 *Video download*\n▸ Send a link or a name.\n▸ *Example:* \`${prefix}dl https://youtu.be/...\``);
+    // an X / Twitter post: its own extractor first (checked file), the general downloader only when X could not be read
+    if (xmedia.parse(rest)) {
+      const x = await xmedia.get(rest);
+      if (x.ok) {
+        const caption = [x.author && `*${x.author}*`, (x.text || '').slice(0, 200)].filter(Boolean).join('\n');
+        if (x.kind === 'image') return sock.sendMessage(jid, { image: x.buffer, caption }, { quoted: msg });
+        return sock.sendMessage(jid, { video: x.buffer, mimetype: 'video/mp4', gifPlayback: !!x.gif, caption }, { quoted: msg });
+      }
+      if (['missing', 'nomedia', 'big', 'link'].includes(x.why)) return reply(xmedia.WHY[x.why]);
+    }
     try {
       const v = await downloadVideo(rest);
       const caption = [`🎬 *${v.title || 'Video'}*`, v.artist && `👤 ${v.artist}`, v.duration && `⏱️ ${v.duration}`].filter(Boolean).join('\n');
