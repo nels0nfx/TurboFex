@@ -1,3 +1,9 @@
+TurboFex v2.4.3 - Safer restarts, more translations
+CHANGED IN THE NEXT VERSION
+- FIXED (after an update or restart the bot closes its WhatsApp connection properly, so the new copy is not told the number is open elsewhere and goes silent)
+- FIXED (a "number opened somewhere else" message right after a start is retried within seconds, not after half a minute)
+- IMPROVED (more translated entries for advice, compliment, roast, truth and dare in every language: 160 per language so far)
+
 TurboFex v2.4.2 - Commands in your language
 CHANGED IN THE NEXT VERSION
 - NEW (command names now exist in French, Spanish, Portuguese, Arabic and Indonesian; only the active language's names run, and the language commands always work)

@@ -465,6 +465,7 @@ async function startWhatsApp() {
         // another copy of the bot is using this number. Fighting it makes both copies reconnect forever and makes
         // WhatsApp send the "Finished syncing" notification again and again, so wait longer each time.
         delay = Math.min(300000, 30000 * 2 ** Math.min(attempts - 1, 3));
+        if (process.uptime() < 180 && attempts <= 4) delay = 4000 * attempts; // just started (a restart or an update): it is most likely our own old connection closing, so try again soon
         console.log(`⚠️ This WhatsApp number was opened somewhere else (another copy of the bot?). Make sure only ONE copy is running. Trying again in ${Math.round(delay / 1000)}s.`);
       } else if (status === DisconnectReason.restartRequired) {
         attempts = 0;
@@ -561,4 +562,20 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
   });
 }
 
-module.exports = { startWhatsApp };
+// Before a restart or an update: stop handling messages and close the WhatsApp connection properly, so WhatsApp frees this login
+// at once. Without it the new copy can be told "this number is open somewhere else" and stay silent for a long time.
+async function closeForRestart() {
+  try {
+    generation += 1; // the old connection's handlers stop at once
+    clearTimeout(reconnectTimer);
+    const sock = current;
+    if (!sock) return;
+    try { sock.end(undefined); } catch (err) { /* already closed */ }
+    try { if (sock.ws && typeof sock.ws.close === 'function') sock.ws.close(); } catch (err) { /* already closed */ }
+    await new Promise((r) => setTimeout(r, 1200));
+  } catch (err) {
+    // never stops a restart
+  }
+}
+
+module.exports = { startWhatsApp, closeForRestart };
