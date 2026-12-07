@@ -380,7 +380,7 @@ test('19. offline is sent again and again when always online is off', async () =
 });
 
 // v2.1.8: a new host sees plugin / update notices on the panel, not in WhatsApp
-test('20. new host: notices go to the console; an old bot still gets them in WhatsApp', async () => {
+test('20. update complete: a new host gets it in WhatsApp too, and it is also written to the console', async () => {
   const store = require('../whatsapp/store');
   const startup = require('../whatsapp/startup');
   const bootnote = require('../core/bootnote');
@@ -396,7 +396,7 @@ test('20. new host: notices go to the console; an old bot still gets them in Wha
     if (store.newHost()) {
       bootnote.write({ type: 'update', from: '2.0.0', to: '2.1.8', notes: 'TurboFex v2.1.8 - x\nCHANGED IN THE NEXT VERSION\n- NEW (a thing)' });
       assert.strictEqual(await startup.announce(sock), true);
-      assert.strictEqual(sent.length, 0, 'nothing sent to WhatsApp');
+      assert.strictEqual(sent.length, 1, 'the owner is told in WhatsApp');
       assert.ok(logs.some((l) => /Update complete/.test(l)));
     }
   } finally { console.log = orig; }

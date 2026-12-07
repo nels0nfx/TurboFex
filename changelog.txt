@@ -1,3 +1,10 @@
+TurboFex v2.4.4 - Start-up messages and link cards
+CHANGED IN THE NEXT VERSION
+- FIXED (the "update complete" message is now always sent in WhatsApp, also on a bot that was deployed less than 3 days ago)
+- FIXED (a restart caused by a crash, the dashboard or repair also sends the "I am back" message)
+- FIXED (the "I am back" message is tried again a few times if the connection was not ready yet)
+- FIXED (link cards on the first messages after a start: more time and the links are prepared when the bot connects)
+
 TurboFex v2.4.3 - Safer restarts, more translations
 CHANGED IN THE NEXT VERSION
 - FIXED (after an update or restart the bot closes its WhatsApp connection properly, so the new copy is not told the number is open elsewhere and goes silent)

@@ -406,6 +406,10 @@ async function startWhatsApp() {
       const warm = setTimeout(() => { try { require('../core/ytdlp').warmUp(); } catch (err) { /* only a speed-up */ } }, 8000);
       if (warm.unref) warm.unref();
 
+      try { // the links of the welcome and restart messages are prepared now, so their cards are ready when those messages go out
+        const l = require('../core/brand').links || {};
+        Promise.resolve(linkpreview.prime(Object.values(l).filter((x) => typeof x === 'string'), sock.waUploadToServer)).catch(() => {});
+      } catch (err) { /* only a speed-up */ }
       updatewatch.start(sock, alive); // tells the owner when a new version is out, and what changed
       // an update that was just installed leaves a marker: turn it into an "update complete" note (once)
       startup.noteFromUpdateMarker();
@@ -417,10 +421,14 @@ async function startWhatsApp() {
         } catch (e) {
           console.error('Welcome message error:', e.message);
         }
-        try {
-          if (alive()) await startup.announce(sock);
-        } catch (e) {
-          console.error('Restart message error:', e.message);
+        // the "I am back" / "update complete" note: tried again a few times when it could not be sent yet (the connection was still settling)
+        for (let i = 0; i < 5 && alive(); i++) {
+          try {
+            if (await startup.announce(sock) || !require('../core/bootnote').peek()) break;
+          } catch (e) {
+            console.error('Restart message error:', e.message);
+          }
+          await new Promise((r) => setTimeout(r, 15000));
         }
       }, welcome.settings.delayMs);
       // The bot started fine, so a fresh update does not need to be rolled back

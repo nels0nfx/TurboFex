@@ -86,8 +86,8 @@ async function largeImage(buf) {
   return buf.length > 2 && buf[0] === 0xff && buf[1] === 0xd8 && buf.length <= 1.5 * 1024 * 1024 ? buf : null;
 }
 
-async function build(found, fetchOpts) {
-  const page = await safefetch.get(found.url, { ...fetchOpts, timeout: 1300, maxBytes: 400 * 1024, headers: { Accept: 'text/html,application/xhtml+xml,image/*;q=0.8' } });
+async function build(found, fetchOpts, ms = 1300) {
+  const page = await safefetch.get(found.url, { ...fetchOpts, timeout: ms, maxBytes: 400 * 1024, headers: { Accept: 'text/html,application/xhtml+xml,image/*;q=0.8' } });
   if (page.status >= 400) return null;
   const type = String(page.headers['content-type'] || '').toLowerCase();
   if (type.startsWith('image/')) {
@@ -101,7 +101,7 @@ async function build(found, fetchOpts) {
   let full = null;
   if (meta.image) {
     try {
-      const img = await safefetch.get(new URL(meta.image, page.url).href, { ...fetchOpts, timeout: 1300, maxBytes: 2.5 * 1024 * 1024, headers: { Accept: 'image/*' } });
+      const img = await safefetch.get(new URL(meta.image, page.url).href, { ...fetchOpts, timeout: ms, maxBytes: 2.5 * 1024 * 1024, headers: { Accept: 'image/*' } });
       if (img.status < 400 && /^image\//i.test(String(img.headers['content-type'] || 'image/'))) {
         jpeg = await thumbnail(img.body);
         full = await largeImage(img.body);
@@ -116,7 +116,7 @@ async function build(found, fetchOpts) {
 // text -> the preview information WhatsApp needs, or undefined (no link / no preview possible). Never throws.
 // Sends the big picture to WhatsApp so the card is shown FULL (wide picture) instead of the small card.
 // Needs the library's upload function. When anything fails, the card still works with the inline thumbnail.
-async function addFullPicture(value, upload) {
+async function addFullPicture(value, upload, uploadMs = UPLOAD_MS) {
   const full = value._full;
   delete value._full; // the big picture is not kept in memory
   if (!full || typeof upload !== 'function') return value;
@@ -124,7 +124,7 @@ async function addFullPicture(value, upload) {
     const lib = require('./baileys').get();
     const { imageMessage } = await Promise.race([
       lib.prepareWAMessageMedia({ image: full }, { upload, mediaTypeOverride: 'thumbnail-link' }),
-      new Promise((_, rej) => setTimeout(() => rej(new Error('upload timed out')), UPLOAD_MS)),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('upload timed out')), uploadMs)),
     ]);
     if (imageMessage) value.highQualityThumbnail = imageMessage;
   } catch (err) {
@@ -133,21 +133,32 @@ async function addFullPicture(value, upload) {
   return value;
 }
 
-async function getUrlInfo(text, fetchOpts = {}, upload) {
+// The first minutes after a start are slower (cold DNS and TLS, the picture library loading), so the first messages, like the welcome
+// and the "update complete" note, get more time. Later messages keep the short budget so replies stay fast.
+const startupBudget = () => (process.uptime() < 180 ? 6000 : BUDGET_MS);
+
+async function getUrlInfo(text, fetchOpts = {}, upload, budget = startupBudget()) {
   const found = firstUrl(text);
   if (!found) return undefined;
   const hit = cache.get(found.url);
-  if (hit && Date.now() - hit.at < (hit.value ? 3600000 : 300000)) return hit.value ? { ...hit.value, 'matched-text': found.matched } : undefined;
+  if (hit && Date.now() - hit.at < (hit.value ? 3600000 : 60000)) return hit.value ? { ...hit.value, 'matched-text': found.matched } : undefined;
   let value = null;
   try {
-    value = await Promise.race([build(found, fetchOpts), new Promise((r) => setTimeout(() => r(null), BUDGET_MS))]);
+    value = await Promise.race([build(found, fetchOpts, Math.max(1300, Math.floor(budget * 0.6))), new Promise((r) => setTimeout(() => r(null), budget))]);
   } catch (err) {
     value = null;
   }
-  if (value) value = await addFullPicture(value, upload);
+  if (value) value = await addFullPicture(value, upload, Math.max(UPLOAD_MS, Math.floor(budget / 2)));
   if (cache.size > 300) cache.clear();
   cache.set(found.url, { at: Date.now(), value });
   return value || undefined;
 }
 
-module.exports = { getUrlInfo, firstUrl, parseMeta, decode, cache };
+// Warms everything for the links the bot is about to send (DNS, TLS, the picture library, the cache), in the background.
+function prime(texts, upload) {
+  loadSharp();
+  const urls = [...new Set((texts || []).map((t) => (firstUrl(t) || {}).matched).filter(Boolean))];
+  return Promise.all(urls.map((u) => getUrlInfo(u, {}, upload, 8000).catch(() => null)));
+}
+
+module.exports = { prime, getUrlInfo, firstUrl, parseMeta, decode, cache };
