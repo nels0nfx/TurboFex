@@ -82,7 +82,7 @@ test('translate: lines are matched whole, the changing part is kept, the rest st
   // a monospace block is left alone
   const block = '```\nUse    .ping\nWho    Everyone\n```';
   assert.strictEqual(i18n.translate(block, 'fr'), block);
-  assert.strictEqual(i18n.translate('Everyone', 'ar'), 'الجميع');
+  assert.strictEqual(i18n.translate('Everyone', 'ar'), '\u200fالجميع');
   assert.strictEqual(i18n.t('Who', 'fr'), 'Qui');
   assert.strictEqual(i18n.t('Who', 'en'), 'Who');
 });

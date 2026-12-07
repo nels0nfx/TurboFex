@@ -503,7 +503,7 @@ async function startWhatsApp() {
         }
       };
       // commands never wait for other messages; everything else (game answers...) stays in order per chat
-      if (isCommandText(getText(msg), prefix, isKnownCommand)) run();
+      if (isCommandText(getText(msg), prefix, (w) => isKnownCommand(w, msg.key.remoteJid))) run();
       else enqueue(msg.key.remoteJid || 'unknown', run);
     }
   });

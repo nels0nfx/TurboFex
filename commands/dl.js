@@ -18,6 +18,8 @@ module.exports = {
       if (x.ok) {
         const caption = [x.author && `*${x.author}*`, (x.text || '').slice(0, 200)].filter(Boolean).join('\n');
         if (x.kind === 'image') return sock.sendMessage(jid, { image: x.buffer, caption }, { quoted: msg });
+        // WhatsApp plays videos up to about 64 MB inline; a bigger one is sent as a file so it still arrives
+        if (x.buffer.length > 64 * 1024 * 1024) return sock.sendMessage(jid, { document: x.buffer, mimetype: 'video/mp4', fileName: 'video.mp4', caption }, { quoted: msg });
         return sock.sendMessage(jid, { video: x.buffer, mimetype: 'video/mp4', gifPlayback: !!x.gif, caption }, { quoted: msg });
       }
       if (['missing', 'nomedia', 'big', 'link'].includes(x.why)) return reply(xmedia.WHY[x.why]);

@@ -1,6 +1,6 @@
-# ⚡ TurboFex v2.4.1
+# ⚡ TurboFex v2.4.2
 
-# ⚡ TurboFex v2.4.1
+# ⚡ TurboFex v2.4.2
 
 **A WhatsApp bot that runs your groups and gives your chats tools, games and fun.**
 

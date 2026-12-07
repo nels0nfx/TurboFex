@@ -22,7 +22,7 @@ test('a group picks its own language, and goes back to the bot language with aut
 
 test('the handler passes the group language to the translator for replies and styled text', () => {
   const src = fs.readFileSync(path.join(__dirname, '../whatsapp/handler.js'), 'utf8');
-  assert.strictEqual((src.match(/i18n\.translate\([^)]*groupLang \|\| undefined\)/g) || []).length, 2);
+  assert.strictEqual((src.match(/i18n\.translate\([^)]*groupLang \|\| undefined(?:, prefix)?\)/g) || []).length, 2);
   assert.notStrictEqual(i18n.translate('Please give the number with its country code.', 'fr'), 'Please give the number with its country code.');
   assert.strictEqual(i18n.translate('hello', undefined), 'hello');
 });

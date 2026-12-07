@@ -36,7 +36,9 @@ test('when the first host is down the next one is used', async () => {
 
 test('a link that does not open, a link that is not https, and every host down are all failures', async () => {
   let r = await tourl.upload(data, { fetchFn: async (u, o) => (o.method === 'POST' ? res(200, 'https://litter.catbox.moe/a.jpg') : res(404)) });
-  assert.deepEqual(r, { ok: false, why: 'down' });
+  assert.equal(r.ok, false);
+  assert.equal(r.why, 'down');
+  assert.ok(r.errors.length >= 1, 'the reasons are kept for the owner');
   r = await tourl.upload(data, { fetchFn: async (u, o) => (o.method === 'POST' ? res(200, '/tmp/local/file.jpg') : res(200)) });
   assert.equal(r.ok, false, 'a local path is never a link');
   r = await tourl.upload(data, { fetchFn: async () => { throw new Error('offline'); } });
@@ -46,6 +48,22 @@ test('a link that does not open, a link that is not https, and every host down a
 test('a link whose size is wrong is not given out', async () => {
   const fetchFn = async (u, o) => (o.method === 'POST' ? res(200, 'https://litter.catbox.moe/a.jpg') : res(206, 'h', { 'content-range': 'bytes 0-0/5' }));
   assert.equal((await tourl.upload(data, { fetchFn })).ok, false);
+});
+
+test('a host that only blocks the check (403) is not blamed: its fresh link is used', async () => {
+  const fetchFn = async (u, o) => (o.method === 'POST' ? res(200, 'https://litter.catbox.moe/a.jpg') : res(403));
+  assert.equal((await tourl.upload(data, { fetchFn })).ok, true);
+});
+
+test('tmpfiles links are made direct, and files up to 100 MB are accepted', async () => {
+  assert.equal(tourl.MAX_BYTES, 100 * 1024 * 1024);
+  const fetchFn = async (u, o) => {
+    if (o.method === 'POST' && /litterbox|uguu/.test(u)) return res(500);
+    if (o.method === 'POST') return res(200, JSON.stringify({ status: 'success', data: { url: 'http://tmpfiles.org/123/a.jpg' } }));
+    return res(200, 'x'.repeat(data.length), { 'content-length': String(data.length) });
+  };
+  const r = await tourl.upload(data, { fetchFn });
+  assert.equal(r.url, 'https://tmpfiles.org/dl/123/a.jpg');
 });
 
 test('empty and oversized files are refused before any upload', async () => {

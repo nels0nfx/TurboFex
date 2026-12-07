@@ -44,3 +44,11 @@ test('a rejected call gets the custom message, or the default one', async () => 
   assert.equal(r.rejected, 0);
   assert.equal(r.sent.length, 0);
 });
+
+test('the call message survives a restart', () => {
+  store.setAnticallText('Back at 9am. Message me.');
+  for (const k of Object.keys(require.cache)) if (/whatsapp[\\/]store\.js$|core[\\/]jsonstore\.js$/.test(k)) delete require.cache[k];
+  const reloaded = require('../whatsapp/store');
+  assert.equal(reloaded.getAnticallText(), 'Back at 9am. Message me.');
+  reloaded.setAnticallText('');
+});

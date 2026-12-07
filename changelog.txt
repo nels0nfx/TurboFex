@@ -1,3 +1,14 @@
+TurboFex v2.4.2 - Commands in your language
+CHANGED IN THE NEXT VERSION
+- NEW (command names now exist in French, Spanish, Portuguese, Arabic and Indonesian; only the active language's names run, and the language commands always work)
+- NEW (Arabic replies are marked right-to-left so links, numbers and punctuation stay in place)
+- NEW (language missing: the owner sees lines that were shown in English while another language was active)
+- IMPROVED (fun commands in other languages only give entries that are translated; 85 entries per language so far)
+- IMPROVED (command descriptions, menu headings, game lobby and the default anticall message are translated)
+- IMPROVED (a group's own language also decides which command names it uses)
+- IMPROVED (tourl accepts files up to 100 MB and tries more upload hosts)
+- IMPROVED (X / Twitter videos up to 100 MB; larger ones over 64 MB are sent as a file)
+
 TurboFex v2.4.1 - Production clean-up
 CHANGED IN THE NEXT VERSION
 - FIXED (answering "yes" to "Did you mean...?" now runs the command, in private chats and in groups, for the person who asked)

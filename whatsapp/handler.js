@@ -91,7 +91,8 @@ try {
   console.error('Plugins could not be prepared:', err.message);
 }
 const maintenanceTold = new Map(); // chat -> when it was last told about the maintenance
-const isKnownCommand = (word) => commands.has(String(word || '').toLowerCase());
+const cmdnames = require('../core/cmdnames');
+const isKnownCommand = (word, jid) => !!cmdnames.lookup(word, cmdnames.langOf(jid), commands);
 
 // Works out who sent the message and what rights they (and the bot) have
 async function getRoles(sock, msg, jid, isGroup) {
@@ -181,7 +182,7 @@ async function handleMessageInner(sock, msg) {
   const meKey = senderIds(msg)[0] || jid; // who is talking: the key of the short-term memory (last command, waiting question)
 
   // the console shows every message (gold, white and black lines; switch off with CONSOLE_CHAT=off)
-  if (!synthetic) chatlog.incoming({ msg, jid, isGroup, text, content: early, prefix, isCommand: isCommandText(text, prefix, isKnownCommand) });
+  if (!synthetic) chatlog.incoming({ msg, jid, isGroup, text, content: early, prefix, isCommand: isCommandText(text, prefix, (w) => isKnownCommand(w, jid)) });
   if (isGroup && !meta.peek(jid)) meta.getMeta(sock, jid).catch(() => {}); // so the next line can show the group name
 
   let cached = null;
@@ -219,7 +220,7 @@ async function handleMessageInner(sock, msg) {
   // commands still work, so it can be switched off again; everything else the owner writes there is ignored too.
   if (!synthetic && ignored.isIgnored(jid)) {
     if (!msg.key.fromMe && !(await roles()).isOwner) return;
-    if (!isCommandText(text, prefix, isKnownCommand)) return;
+    if (!isCommandText(text, prefix, (w) => isKnownCommand(w, jid))) return;
   }
 
   // private message blocker: strangers who write to the bot in private are told (or blocked); the owner and sudo users are never affected
@@ -233,7 +234,7 @@ async function handleMessageInner(sock, msg) {
     activity.count(jid, msg.key.participant);
     recent.touch(jid, msg.key.participant); // for listonline
     try {
-      groupstats.onMessage(jid, msg.key.participant, text, { name: msg.pushName, isCommand: isCommandText(text, prefix, isKnownCommand), extraWords: store.getGroup(jid).badWords }); // groupstats, swearjar, catchup
+      groupstats.onMessage(jid, msg.key.participant, text, { name: msg.pushName, isCommand: isCommandText(text, prefix, (w) => isKnownCommand(w, jid)), extraWords: store.getGroup(jid).badWords }); // groupstats, swearjar, catchup
     } catch (err) {
       console.error('Group counters failed:', err.message);
     }
@@ -243,7 +244,7 @@ async function handleMessageInner(sock, msg) {
   }
   // ranks: chatting earns XP (commands and rule breakers do not). Messages typed on the bot's own account count too
   // (they are the bot owner's own chat), under the account's own id.
-  if (isGroup && !synthetic && store.getGroup(jid).rank && text && !isCommandText(text, prefix, isKnownCommand)) {
+  if (isGroup && !synthetic && store.getGroup(jid).rank && text && !isCommandText(text, prefix, (w) => isKnownCommand(w, jid))) {
     const who = whoJid(msg, sock);
     const got = who ? levels.award(jid, who) : null;
     if (got && got.up) {
@@ -260,7 +261,7 @@ async function handleMessageInner(sock, msg) {
     }
   }
 
-  let isCommand = isCommandText(text, prefix, isKnownCommand);
+  let isCommand = isCommandText(text, prefix, (w) => isKnownCommand(w, jid));
   if (isCommand && !prefix && !synthetic && require('./play').claims({ sock, msg, jid, text, botIds })) isCommand = false; // a game word, not a command
   if (!synthetic && (isCommand || msg.key.fromMe)) warm.touch(jid); // a chat in use: its device lists are kept fresh in the background (whatsapp/warm.js)
   if (!synthetic) presence.onIncoming(sock, msg, jid); // "typing..." / "recording..." when someone writes to the bot (only when switched on)
@@ -284,18 +285,19 @@ async function handleMessageInner(sock, msg) {
   let body = text.slice(prefix.length).trim();
   let [rawName, ...args] = body.split(/\s+/);
   let cmdName = (rawName || '').toLowerCase();
+  const cmdLang = cmdnames.langOf(jid); // the commands of the active language (the group's own language in a group)
   // "again": the last command of this person in this chat is run again (all the normal checks apply to it, as if it was typed now)
-  if (!synthetic && commands.get(cmdName)?.name === 'again') {
+  if (!synthetic && cmdnames.lookup(cmdName, cmdLang, commands)?.name === 'again') {
     const prev = context.recall(jid, meKey);
     if (prev && !prev.repeatable) return sock.sendMessage(jid, { text: `ℹ️ *That command cannot be repeated with again.*\n▸ _It changes things, so please type it yourself._` }, { quoted: msg }).catch(() => {});
     if (prev) { body = prev.body; [rawName, ...args] = body.split(/\s+/); cmdName = (rawName || '').toLowerCase(); }
   }
-  const cmd = commands.get(cmdName);
+  const cmd = cmdnames.lookup(cmdName, cmdLang, commands);
   // run by a sticker and marked silent (vv): nothing is answered or reacted in this chat; problems are told in the owner's own chat
   const silent = !!sticker && !!cmd?.silentOnSticker;
   i18n.noteBot(sock);
   const groupLang = String(jid).endsWith('@g.us') ? store.getGroup(jid).lang : null; // a group can have its own reply language (grouplang)
-  const rawReply = (t, extra = {}) => sock.sendMessage(silent ? ownerInfo.ownerChat(sock) : jid, { text: plainStyle.out(i18n.translate(t, groupLang || undefined)), ...extra }, synthetic || silent ? undefined : { quoted: msg });
+  const rawReply = (t, extra = {}) => sock.sendMessage(silent ? ownerInfo.ownerChat(sock) : jid, { text: plainStyle.out(i18n.translate(t, groupLang || undefined, prefix)), ...extra }, synthetic || silent ? undefined : { quoted: msg });
 
   if (!cmd) {
     // a command file that failed to load: tell the owner why instead of staying silent (nobody else is answered)
@@ -313,12 +315,18 @@ async function handleMessageInner(sock, msg) {
         (c.realOwnerOnly && !rr.isRealOwner) || (c.ownerOnly && !rr.isOwner) || (c.adminOnly && !(rr.isAdmin || rr.isOwner)) ||
         (c.groupOnly && !isGroup) || (!rr.isOwner && isGroup && store.getGroup(jid).disabled.includes(c.name))
       );
-      const hit = intent.suggest(cmdName, commands, allowed);
+      let hit; let hitName;
+      if (cmdLang === 'en' || !cmdnames.CODES.includes(cmdLang)) { hit = intent.suggest(cmdName, commands, allowed); hitName = hit && hit.name; }
+      else { // another language: the suggestion comes from that language's own words
+        const view = new Map();
+        for (const c of commandList) { const w = cmdnames.display(c.name, cmdLang); if (w !== c.name || !cmdnames.registry(cmdLang).internal.has(c.name)) view.set(cmdnames.norm(w), c); }
+        hit = intent.suggest(cmdnames.norm(cmdName), view, allowed); hitName = hit && cmdnames.display(hit.name, cmdLang);
+      }
       if (!hit || !context.mayOffer(jid + '|' + meKey)) return;
       const tail = body.slice((rawName || '').length);
-      const shown = `${prefix}${hit.name}${tail.trim() ? ' ' + tail.trim().slice(0, 40) : ''}`;
+      const shown = `${prefix}${hitName}${tail.trim() ? ' ' + tail.trim().slice(0, 40) : ''}`;
       // the person who made the typo can confirm it: it then runs as their own message, so every check is made again for them
-      context.ask(jid, personIds(msg, jid), { fixed: context.withText(msg, prefix + hit.name + tail) });
+      context.ask(jid, personIds(msg, jid), { fixed: context.withText(msg, prefix + hitName + tail) });
       return rawReply(`🤔 *Did you mean* \`${shown}\`?\n▸ _Send_ *yes* _to run it, or_ *no* _to cancel._`);
     }
     return;
@@ -425,7 +433,7 @@ async function handleMessageInner(sock, msg) {
         const sc = store.stickerCfg();
         if (sc.on) content = { ...content, sticker: addExif(content.sticker, { pack: sc.pack || brand.botName, author: sc.author || brand.creator }) };
       }
-      if (styled && typeof content?.text === 'string' && !content.edit) content = { ...content, text: fmt.format(i18n.translate(content.text, groupLang || undefined), (n) => !!prefix && commands.has(n), prefix, styled) };
+      if (styled && typeof content?.text === 'string' && !content.edit) content = { ...content, text: fmt.format(i18n.translate(content.text, groupLang || undefined, prefix), (n) => !!prefix && !!cmdnames.lookup(n, cmdLang, commands), prefix, styled) };
       // the plain look is for the bot's own words: a command whose reply IS the content (a joke, a translation) is only touched when it is a bot message
       if (typeof content?.text === 'string' && !content.edit && (styled === 'full' || (styled && fmt.isSystem(content.text)))) content = { ...content, text: plainStyle.out(content.text) };
       const sent = sock.sendMessage(to, mark ? watermark.mark(content, mark) : content, opts);
@@ -528,6 +536,6 @@ async function runText(sock, jid, text) {
   await handleMessage(sock, msg);
 }
 
-const resolveCommand = (word) => commands.get(String(word || '').toLowerCase()) || null;
+const resolveCommand = (word, jid) => cmdnames.lookup(word, cmdnames.langOf(jid), commands) || null;
 
 module.exports = { handleMessage, diag, idle, runText, isKnownCommand, resolveCommand };
