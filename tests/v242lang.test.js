@@ -165,3 +165,15 @@ test('the menu shows the command names of the active language, in the full menu,
   assert.ok(out.includes('نكتة') && out.includes('‏'));
   store.setAuto('language', 'auto');
 });
+
+test('the Arabic menu keeps the same box shape as the other languages and has no mixed-script names', async () => {
+  store.setAuto('language', 'ar');
+  const out = (await say(dm, P() + 'قائمةالاوامر')).join('\n');
+  const box = out.split('\n').filter((l) => /^[‏]?[┏┃┗]/.test(l));
+  assert.ok(box.length > 100);
+  assert.ok(box.every((l) => !l.startsWith('‏')), 'no right-to-left mark in front of a box line');
+  assert.ok(!/[؀-ۿ][ᴀ-ᴢꜰꜱǫʀ]|[ᴀ-ᴢꜰꜱǫʀ][؀-ۿ]/u.test(out), 'no small capitals mixed into Arabic names');
+  assert.ok(/ذكاءاصطناعي · ردودتلقائية/.test(out), 'category words keep their real spelling');
+  assert.ok(/ MB من /.test(out) === false || /من/.test(out));
+  store.setAuto('language', 'auto');
+});

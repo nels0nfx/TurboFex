@@ -1,3 +1,9 @@
+TurboFex v2.4.6 - Arabic menu fix
+CHANGED IN THE NEXT VERSION
+- FIXED (the Arabic menu has the same box shape as the other languages; the right-to-left mark no longer breaks its lines)
+- FIXED (Arabic command names no longer mix in small Latin capitals, and category words keep their correct spelling)
+- IMPROVED (menu header lines "of" and "Linux server" are translated)
+
 TurboFex v2.4.5 - Stays online, menu in your language
 CHANGED IN THE NEXT VERSION
 - FIXED (the bot is started again after a crash or when the host stops it for using too much memory, instead of staying off)
