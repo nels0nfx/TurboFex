@@ -53,6 +53,10 @@ async function start() {
   });
 
   installAutoRepair();
+  require('./memguard').start(() => { // memory is almost full and stays full: a quiet, clean restart is better than the host killing the bot
+    try { require('./bootnote').write({ type: 'memory' }); } catch (err) { /* the restart matters more */ }
+    require('./restart').restartBot(500);
+  });
 
   // One bot per data folder: a second copy would overwrite the first one's saved settings and records
   if (!(await require('./lock').acquire())) {

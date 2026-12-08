@@ -36,6 +36,19 @@ function tryRollback() {
   }
 }
 
+// On a small host the bot must stay under the memory the host really gives it. Without a limit Node keeps growing until the host
+// kills it (no error, no restart message: the bot just stops answering). With the limit Node cleans up earlier.
+function heapArgs(accounts = 1) {
+  try {
+    if (/max-old-space-size/.test(process.env.NODE_OPTIONS || '')) return [];
+    const mb = require('./core/capacity').memory().limitMB;
+    if (!mb || mb > 4096) return [];
+    return [`--max-old-space-size=${Math.max(128, Math.floor((mb / Math.max(1, accounts)) * 0.6))}`];
+  } catch (err) {
+    return [];
+  }
+}
+
 if (process.env.FLASH_CHILD === '1') {
   require('./core/legacyclean').run(__dirname); // after an update the old supervisor starts this new bot: the clean-up must run here too
   require('./core/integrity').enforce();
@@ -127,6 +140,18 @@ if (process.env.FLASH_CHILD === '1') {
     let child = null;
     let halted = false;
     const restarts = [];
+    const crashes = [];
+
+    // the bot stopped by itself (a crash, or the host killed it because it used too much memory): start it again, never leave it dead
+    const crashedSoon = (code, signal) => {
+      const now = Date.now();
+      crashes.push(now);
+      while (crashes.length && now - crashes[0] > 10 * 60 * 1000) crashes.shift();
+      const wait = Math.min(60000, 2000 * 2 ** Math.min(crashes.length - 1, 5));
+      const why = signal ? `signal ${signal}${signal === 'SIGKILL' ? ' (the host stopped it, most likely out of memory)' : ''}` : `code ${code}`;
+      console.error(`\n⚠️ The bot stopped unexpectedly (${why}). Starting it again in ${Math.round(wait / 1000)}s...\n`);
+      setTimeout(() => !halted && run(), wait);
+    };
 
     const restartSoon = () => {
       const now = Date.now();
@@ -141,18 +166,19 @@ if (process.env.FLASH_CHILD === '1') {
     };
 
     const run = () => {
-      child = spawn(process.execPath, [__filename], {
+      child = spawn(process.execPath, [...heapArgs(), __filename], {
         stdio: 'inherit',
         env: { ...process.env, FLASH_CHILD: '1' },
       });
 
-      child.on('exit', (code) => {
+      child.on('exit', (code, signal) => {
         child = null;
         if (halted) return;
         if (code === 43) process.exit(43); // the bot name was changed: stop (no restart, no rollback)
         if (code === RESTART_CODE) return restartSoon();
-        if (code !== 0 && tryRollback()) return restartSoon();
-        process.exit(code ?? 1);
+        if (code === 0) process.exit(0); // stopped on purpose
+        if (tryRollback()) return restartSoon();
+        crashedSoon(code, signal);
       });
     };
 
@@ -206,7 +232,7 @@ if (process.env.FLASH_CHILD === '1') {
     function startAccount(st) {
       st.expected = false;
       st.stoppedClean = false;
-      const child = spawn(process.execPath, [__filename], { stdio: prefixed ? ['inherit', 'pipe', 'pipe'] : 'inherit', env: accountsMod.envFor(st.acc, st.index, process.env) });
+      const child = spawn(process.execPath, [...heapArgs(accounts.length), __filename], { stdio: prefixed ? ['inherit', 'pipe', 'pipe'] : 'inherit', env: accountsMod.envFor(st.acc, st.index, process.env) });
       st.child = child;
       if (prefixed) {
         pipeLines(child.stdout, process.stdout, `[${st.acc.name}] `);
@@ -229,13 +255,10 @@ if (process.env.FLASH_CHILD === '1') {
         const now = Date.now();
         st.restarts.push(now);
         while (st.restarts.length && now - st.restarts[0] > 60000) st.restarts.shift();
-        if (st.restarts.length > 5) {
-          st.gaveUp = true;
-          console.error(`[${st.acc.name}] stopped after too many restarts in a row. The other accounts keep running.`);
-          return afterExit();
-        }
-        console.log(`\n🔄 Restarting account ${st.acc.name}...\n`);
-        setTimeout(() => !stopping && !restartingAll && startAccount(st), 1000);
+        const loop = st.restarts.length > 5; // a crash loop: wait longer between tries, but never leave the account dead
+        if (loop) st.restarts = [];
+        console.log(`\n🔄 Restarting account ${st.acc.name}${loop ? ' (it keeps stopping, waiting a minute first)' : ''}...\n`);
+        setTimeout(() => !stopping && !restartingAll && startAccount(st), loop ? 60000 : 1000);
       });
     }
 

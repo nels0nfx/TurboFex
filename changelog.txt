@@ -1,3 +1,10 @@
+TurboFex v2.4.5 - Stays online, menu in your language
+CHANGED IN THE NEXT VERSION
+- FIXED (the bot is started again after a crash or when the host stops it for using too much memory, instead of staying off)
+- FIXED (on small hosts the bot now stays inside the memory it has, and restarts itself quietly when memory stays almost full)
+- IMPROVED (the menu, menu categories, list and command help show the command names of the active language, also in the usage examples)
+- IMPROVED (menu <category> and menu <command> accept the names of the active language)
+
 TurboFex v2.4.4 - Start-up messages and link cards
 CHANGED IN THE NEXT VERSION
 - FIXED (the "update complete" message is now always sent in WhatsApp, also on a bot that was deployed less than 3 days ago)

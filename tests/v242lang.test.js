@@ -149,3 +149,19 @@ test('the language owner command reports the gaps', async () => {
   assert.ok(out.join('\n').includes('Another untranslated sentence is in the list'));
   store.setAuto('language', 'auto');
 });
+
+test('the menu shows the command names of the active language, in the full menu, in a category and for one command', async () => {
+  store.setAuto('language', 'fr');
+  let out = (await say(dm, P() + 'menu')).join('\n');
+  assert.ok(out.includes('ʙʟᴀɢᴜᴇ'), 'blague is in the French menu');
+  assert.ok(!out.includes('ᴊᴏᴋᴇ'), 'joke is not');
+  out = (await say(dm, P() + 'menu jeux')).join('\n');
+  assert.ok(out.includes('*drapeaux*') && !out.includes('*flags*'));
+  assert.ok(out.includes('(drapeaux 5'), 'the usage example in a description uses the local name');
+  out = (await say(dm, P() + 'menu blague')).join('\n');
+  assert.ok(out.includes('.blague'), 'help for one command by its local name');
+  store.setAuto('language', 'ar');
+  out = (await say(dm, P() + 'قائمةالاوامر نكتة')).join('\n');
+  assert.ok(out.includes('نكتة') && out.includes('‏'));
+  store.setAuto('language', 'auto');
+});
