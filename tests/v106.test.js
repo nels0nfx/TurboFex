@@ -149,7 +149,7 @@ test('the AI really receives the knowledge: ai command (owner, member, group) an
       const sent = JSON.parse(log[0].body);
       assert.match(sent.systemInstruction.parts[0].text, /You are NelsonFx/, 'the normal persona is still there');
       assert.match(sent.systemInstruction.parts[0].text, /\.kick \(also: \.remove\)/, 'and the knowledge about kick is added');
-      assert.strictEqual(out.pop(), '🤖 Use .kick');
+      assert.strictEqual(out.pop(), 'Use .kick');
 
       log.length = 0;
       await ask.run({ ...base, rest: 'how do I set the api key', args: [], isOwner: true, isRealOwner: true, isGroup: false });

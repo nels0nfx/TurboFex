@@ -1,3 +1,17 @@
+TurboFex v2.4.7 - Smarter AI
+CHANGED IN 2.4.7
+- NEW (the AI searches the web by itself for current questions: news, prices, scores, latest versions, "today", "now", Pidgin too; no key and no new service needed; answers list their real source links; if search is down it says so)
+- NEW (the AI knows the real date and time from the bot's clock (TIMEZONE setting) and works out yesterday, tomorrow, next Friday)
+- NEW (exact maths: sums and percentages in a question are calculated by the bot, not guessed)
+- IMPROVED (hard questions get room to think and longer answers; simple ones stay short; lower temperature for steadier facts)
+- IMPROVED (the ai command now shares the chat's memory with the chatbot, so follow-ups work there too)
+- IMPROVED (long chats keep the newest messages plus a note of earlier questions instead of forgetting them)
+- FIXED (two messages in one chat could mix their answers; they are now answered one after the other, and a message delivered twice is answered once)
+- FIXED (a flood of chats can no longer burn the AI key: at most 4 AI requests run at the same moment)
+- FIXED (the AI never claims to have searched when it did not, and invented web links are removed)
+- IMPROVED (a free fallback service answering a hard question says that accuracy may be lower)
+- CHANGED (the ai command answer no longer starts with a robot emoji)
+
 TurboFex v2.4.6 - Arabic menu fix
 CHANGED IN THE NEXT VERSION
 - FIXED (the Arabic menu has the same box shape as the other languages; the right-to-left mark no longer breaks its lines)
