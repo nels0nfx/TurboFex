@@ -1,3 +1,16 @@
+TurboFex v2.5.4 - WhatsApp library updated to the latest (Baileys 7.2.0)
+CHANGED IN 2.5.4
+- IMPROVED (the WhatsApp library is updated to 7.2.0, the newest; it acknowledges WhatsApp's status notices itself, so the bot's own acknowledgement stays off)
+- FIXED (the new library keeps a backup copy of every key file and restores from it when the main file is missing; the repair tool now removes those copies too, otherwise a repaired chat would get its broken keys back)
+- NOTE (the saved login folder holds roughly twice as many files now because of the .bak copies; the login itself is unchanged and is read as before)
+
+TurboFex v2.5.3 - WhatsApp library updated (Baileys 7.0.2)
+CHANGED IN 2.5.3
+- IMPROVED (the WhatsApp library is updated from 7.0.0-rc14 to 7.0.2: the library now acknowledges WhatsApp's status notices itself, which the old one did not; unacknowledged notices can hold back live messages and cause the connection to be cut)
+- FIXED (security, in the library: a crafted group message could choose a file name in the saved login folder; a forged retry could make the bot resend a received message under its own name)
+- IMPROVED (the bot's own acknowledgement of status notices stands down on 7.0.2 and later, so nothing is acknowledged twice; on older libraries it still works)
+- NEW (a test guards every library function the bot uses, for future updates)
+
 TurboFex v2.5.2 - Private posts in the downloaders
 CHANGED IN 2.5.2
 - FIXED (private Instagram, Facebook, TikTok and X posts could never be opened: the cookies command refused any file that was not for YouTube. It now accepts a cookies.txt from any site)
