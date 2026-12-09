@@ -1,3 +1,13 @@
+TurboFex v2.5.1 - Web search repaired
+CHANGED IN 2.5.1
+- FIXED (search engines refused the bot because it introduced itself as a bot; searches now look like a normal browser, and a block page, a quiet HTTP 202 or an empty answer is reported as it is instead of looking like "no results")
+- NEW (latest version questions (iOS, Android, Node.js, Python, Windows and about 450 other products) also read endoflife.date, a public release list with dates; exchange-rate questions read ExchangeRate-API; both need no key and are used next to the web search, never instead of it)
+- NEW (when a search finds nothing useful, or the answer says it could not confirm, the AI writes a better search query and tries again before giving up)
+- IMPROVED (a search that did not work and a search that found nothing are told apart in the answer; nothing is guessed in either case)
+- IMPROVED (stable releases are put first; betas, developer previews and release candidates are named as such)
+- NEW (diagnostics: every AI search writes one console line with the trigger, the query, the status of each search service, result counts, the model and whether the answer used the evidence; no keys are ever written)
+- NEW (tools/ai-search-check.js: run it on the server to test the real search end to end)
+
 TurboFex v2.5.0 - Better answers, and a space after the prefix
 CHANGED IN 2.5.0
 - NEW (a space after the prefix works: "/ menu" or ". ai hello" runs the command; normal chat that starts with the prefix, like ". hello", is still chat)

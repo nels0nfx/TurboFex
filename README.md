@@ -1,6 +1,6 @@
-# ⚡ TurboFex v2.5.0
+# ⚡ TurboFex v2.5.1
 
-# ⚡ TurboFex v2.5.0
+# ⚡ TurboFex v2.5.1
 
 **A WhatsApp bot that runs your groups and gives your chats tools, games and fun.**
 
@@ -277,5 +277,7 @@ Developers: the project is plain Node.js (CommonJS, no build step). `npm test` r
 
 </div>
 
-## AI answers (v2.5.0)
+## AI answers (v2.5.1)
 The `ai` command and the chatbot search the web by themselves when a question needs current facts (news, prices, scores, latest versions, "today", "now"). This needs no extra key: it reads public search feeds (Bing, Google News, DuckDuckGo). The real date and time come from the bot's clock, so set `TIMEZONE` (for example `Africa/Lagos`). Answers that used the web end with their source links. If search is down the answer says so.
+
+To test the AI's web search on your server: `node tools/ai-search-check.js` (add `--ask` to also ask the real AI model). It shows, for each question, which search services answered and what reached the model. The bot's console also prints one `AI search | ...` line per searched question.

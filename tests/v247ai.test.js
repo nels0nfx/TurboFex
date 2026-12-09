@@ -85,7 +85,7 @@ test('search failure on a changing fact: the model is NOT asked, the answer says
     await net(() => gem('It is iOS 20.'), () => json(503, {}), async (calls) => {
       const out = await ai.chat([{ role: 'user', content: 'latest dollar rate today' }], { smart: true });
       assert.strictEqual(calls.gen.length, 0, 'no model guess');
-      assert.match(out, /could not verify/); assert.ok(!/iOS 20/.test(out));
+      assert.match(out, /could not check this/); assert.ok(!/iOS 20/.test(out));
     });
   } finally { setKeys({}); }
 });
@@ -247,7 +247,7 @@ test('sources are shown only when the answer used them; irrelevant results and b
     // results that do not match the question, or are only a front page, never reach the AI; nothing left = could not verify
     await net(() => gem('should not be asked'), () => rss([{ t: 'Cheap shoes sale', u: 'https://shop.example.com/a', d: 'buy now' }, { t: 'Naira rate home', u: 'https://example.org/', d: 'naira rate' }]), async (calls) => {
       const out = await ai.chat([{ role: 'user', content: 'what is the dollar to naira rate today?' }], { smart: true });
-      assert.strictEqual(calls.gen.length, 0); assert.match(out, /could not verify/); assert.ok(!/https?:\/\//.test(out));
+      assert.ok(calls.gen.length <= 1, 'at most the one call that writes a better search query'); assert.match(out, /none of the pages/); assert.ok(!/https?:\/\//.test(out));
     });
   } finally { setKeys({}); }
 });
@@ -280,4 +280,12 @@ test('a space after the prefix still runs the command, but plain chat with a pre
   const known = (w) => ['menu', 'ai', 'help'].includes(w);
   assert.ok(isCommandText('/menu', '/', known)); assert.ok(isCommandText('/ menu', '/', known)); assert.ok(isCommandText('.  ai what is x', '.', known));
   assert.ok(!isCommandText('. hello there', '.', known)); assert.ok(!isCommandText('...', '.', known)); assert.ok(!isCommandText('/ ', '/', known)); assert.ok(!isCommandText('/', '/', known));
+});
+
+test('reading a huge, messy web page never freezes the bot (it takes a moment, not seconds)', () => {
+  const junk = '<link rel="x" href="a"><path d="M0"><nav-item><header-x>'.repeat(4000) + '<script>var a=1;</script><p>iOS 26.2 was released on 12 December 2026 for all supported iPhones today.</p><nav>menu</nav>';
+  const t0 = Date.now();
+  const text = aisearch.pageToText(junk);
+  assert.ok(Date.now() - t0 < 300, `took ${Date.now() - t0} ms`);
+  assert.match(text, /iOS 26\.2 was released/); assert.ok(!/var a=1/.test(text));
 });
