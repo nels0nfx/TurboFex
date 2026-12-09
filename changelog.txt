@@ -1,3 +1,9 @@
+TurboFex v2.5.0 - Better answers, and a space after the prefix
+CHANGED IN 2.5.0
+- NEW (a space after the prefix works: "/ menu" or ". ai hello" runs the command; normal chat that starts with the prefix, like ". hello", is still chat)
+- IMPROVED (the AI now answers confidently when a result states the answer, with its date, instead of saying it could not verify; it only says that when no result addresses the question)
+- IMPROVED (search asks two services at the same time, reads up to 4 pages, picks the sentences that matter for the question, and for products also looks at the maker's release notes)
+
 TurboFex v2.4.9 - Sources only when they help
 CHANGED IN 2.4.9
 - FIXED (source links appeared on answers that did not use them, or led to a front page; sources are now shown only for results the answer actually cites)

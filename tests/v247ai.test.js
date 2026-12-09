@@ -97,7 +97,7 @@ test('software and device questions are always searched, even without words like
       const out = await ai.chat([{ role: 'user', content: 'what is the iOS version for \u{1F4F2}' }], { smart: true });
       assert.ok(calls.search.length >= 1, 'searched');
       const sys = calls.gen[0].systemInstruction.parts[0].text;
-      assert.match(sys, /Today.s date is NOT evidence/); assert.match(sys, /Never invent version numbers/);
+      assert.match(sys, /never treat today.s date as proof/); assert.match(sys, /Never invent version numbers/);
       assert.ok(!/%F0%9F/.test(calls.search[0]), 'no emoji in the search');
       assert.match(out, /Sources:\n\[1\] developer\.apple\.com/);
     });
@@ -208,8 +208,9 @@ test('a weaker free fallback answering a hard question is admitted', async () =>
 
 test('search results are cached, and only public web addresses are read', async () => {
   await net(() => gem('x'), GOODFEED, async (calls) => {
-    await aisearch.search('naira rate'); await aisearch.search('naira rate');
-    assert.strictEqual(calls.search.length, 1, 'the second look came from the cache');
+    await aisearch.search('naira rate'); const afterFirst = calls.search.length;
+    await aisearch.search('naira rate');
+    assert.strictEqual(calls.search.length, afterFirst, 'the second look came from the cache');
   });
   for (const u of ['http://localhost:8080/x', 'http://127.0.0.1/x', 'http://169.254.169.254/latest', 'http://192.168.1.1/', 'file:///etc/passwd', 'http://intranet/']) assert.strictEqual(aisearch.publicUrl(u), false, u);
   assert.strictEqual(aisearch.publicUrl('https://www.bbc.com/news'), true);
@@ -253,4 +254,30 @@ test('sources are shown only when the answer used them; irrelevant results and b
 
 test('everyday sentences with words like office, windows, switch do not start a search', () => {
   for (const t of ['I switch off the office windows at night', 'who is the champion of my heart', 'the java code is wrong', 'how do I reset my iPhone']) assert.strictEqual(aisearch.needsSearch(t).need, false, t);
+});
+
+test('the page sentences that answer the question are chosen, not just the top of the page', () => {
+  const page = 'Welcome to our site. We love phones and tea today. ' + 'Cookie settings apply here for everyone. '.repeat(40) + 'iOS 26.2 was released on 12 December 2026 for all supported iPhones. Contact us for more help.';
+  const out = aisearch.bestSentences(page, ['ios', 'version']);
+  assert.match(out, /iOS 26\.2 was released on 12 December 2026/); assert.ok(out.length < 1700);
+});
+
+test('a version question is answered confidently from a result that states it, using the page text', async () => {
+  setKeys({ gemini: 'AIza-test-key-0000000000' });
+  try {
+    await net((sys) => gem('iOS 26.2 is the newest version, released 12 December 2026 [1].'), () => rss([{ t: 'iOS 26.2 release notes', u: 'https://example.org/ios', d: 'iOS 26.2 update' }]), async (calls) => {
+      const out = await ai.chat([{ role: 'user', content: 'what is the iOS version' }], { smart: true });
+      const sys = calls.gen[0].systemInstruction.parts[0].text;
+      assert.match(sys, /give that answer plainly and confidently/);
+      assert.ok(calls.search.length >= 2, 'two feeds and a second, official-notes search');
+      assert.match(out, /iOS 26\.2/); assert.match(out, /Sources:\n\[1\] example\.org/);
+    });
+  } finally { setKeys({}); }
+});
+
+test('a space after the prefix still runs the command, but plain chat with a prefix stays chat', () => {
+  const { isCommandText } = require('../whatsapp/utils');
+  const known = (w) => ['menu', 'ai', 'help'].includes(w);
+  assert.ok(isCommandText('/menu', '/', known)); assert.ok(isCommandText('/ menu', '/', known)); assert.ok(isCommandText('.  ai what is x', '.', known));
+  assert.ok(!isCommandText('. hello there', '.', known)); assert.ok(!isCommandText('...', '.', known)); assert.ok(!isCommandText('/ ', '/', known)); assert.ok(!isCommandText('/', '/', known));
 });
