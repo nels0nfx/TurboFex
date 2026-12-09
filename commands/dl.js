@@ -1,6 +1,19 @@
 // Downloads a video from a link (YouTube, TikTok, Instagram, Facebook, X and most other sites) or from a name.
 const { downloadVideo, explain } = require('../core/ytdlp');
 const xmedia = require('../core/xmedia');
+const cookiejar = require('../core/cookiejar');
+const fs = require('fs');
+const path = require('path');
+const { DATA } = require('../core/paths');
+
+// true when the owner saved a login (cookies) for X: a post X shows only to logged-in people is then tried with that login
+const hasXLogin = () => {
+  try {
+    return cookiejar.inspect(fs.readFileSync(path.join(DATA, 'cookies.txt'), 'utf8')).sites.some((x) => x === 'x.com' || x === 'twitter.com');
+  } catch (err) {
+    return false;
+  }
+};
 
 module.exports = {
   name: 'dl',
@@ -22,7 +35,7 @@ module.exports = {
         if (x.buffer.length > 64 * 1024 * 1024) return sock.sendMessage(jid, { document: x.buffer, mimetype: 'video/mp4', fileName: 'video.mp4', caption }, { quoted: msg });
         return sock.sendMessage(jid, { video: x.buffer, mimetype: 'video/mp4', gifPlayback: !!x.gif, caption }, { quoted: msg });
       }
-      if (['missing', 'nomedia', 'big', 'link'].includes(x.why)) return reply(xmedia.WHY[x.why]);
+      if (['missing', 'nomedia', 'big', 'link'].includes(x.why) && !(x.why === 'missing' && hasXLogin())) return reply(xmedia.WHY[x.why]);
     }
     try {
       const v = await downloadVideo(rest);

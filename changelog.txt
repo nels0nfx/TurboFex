@@ -1,3 +1,11 @@
+TurboFex v2.5.2 - Private posts in the downloaders
+CHANGED IN 2.5.2
+- FIXED (private Instagram, Facebook, TikTok and X posts could never be opened: the cookies command refused any file that was not for YouTube. It now accepts a cookies.txt from any site)
+- NEW (each site is added next to the others: a new Instagram file replaces only the Instagram login and keeps YouTube; "ytcookies remove instagram" removes one site)
+- NEW (the cookies status lists the saved sites, never the logins)
+- NEW (a post on X that needs a login is tried with the saved X login instead of stopping at "private")
+- IMPROVED (the owner is told when saved cookies did not open a post and what the login must be able to see)
+
 TurboFex v2.5.1 - Web search repaired
 CHANGED IN 2.5.1
 - FIXED (search engines refused the bot because it introduced itself as a bot; searches now look like a normal browser, and a block page, a quiet HTTP 202 or an empty answer is reported as it is instead of looking like "no results")

@@ -236,3 +236,65 @@ test('v1.7.6 ytcookies: with no file it explains, and "remove" deletes the saved
   assert.ok(says(/Cookies removed/));
   assert.strictEqual(fs.existsSync(COOKIES), false);
 });
+
+// ---- v2.5.2: private posts. cookies of ANY site are accepted and merged site by site
+const IG = '.instagram.com\tTRUE\t/\tTRUE\t1893456000\tsessionid\tsecret-session\n#HttpOnly_.instagram.com\tTRUE\t/\tTRUE\t1893456000\tcsrftoken\tq1\n';
+const sendFile = async (content) => {
+  withFile(content);
+  sent.length = 0;
+  await handler.handleMessage(sock, { key: { remoteJid: OWNER, id: `D${++n}`, fromMe: false }, message: docMsg(`${P()}ytcookies`), messageTimestamp: now() });
+  await settle();
+};
+
+test('v2.5.2 ytcookies: an Instagram cookies file is accepted (private posts) and says which site was saved', async () => {
+  fs.rmSync(COOKIES, { force: true });
+  await sendFile(`# Netscape HTTP Cookie File\n${IG}`);
+  assert.ok(says(/Cookies saved for Instagram/), 'the owner is told which site');
+  assert.match(fs.readFileSync(COOKIES, 'utf8'), /sessionid/);
+  assert.ok(!sent.some((x) => /secret-session/.test(x.c.text || '')), 'the login itself is never repeated in the chat');
+});
+
+test('v2.5.2 ytcookies: a second site is added next to the first, and a new file for the same site replaces only that site', async () => {
+  fs.rmSync(COOKIES, { force: true });
+  await sendFile(GOOD); // YouTube
+  await sendFile(`# Netscape HTTP Cookie File\n${IG}`); // Instagram
+  let saved = fs.readFileSync(COOKIES, 'utf8');
+  assert.match(saved, /youtube\.com/); assert.match(saved, /instagram\.com/);
+  await sendFile(`# Netscape HTTP Cookie File\n.instagram.com\tTRUE\t/\tTRUE\t1893456000\tsessionid\tnew-session\n`);
+  saved = fs.readFileSync(COOKIES, 'utf8');
+  assert.match(saved, /new-session/); assert.ok(!/secret-session/.test(saved), 'old Instagram login replaced'); assert.match(saved, /SID/, 'YouTube kept');
+  await sendFile('just some notes');
+  assert.ok(says(/does not look like a cookies\.txt/)); assert.match(fs.readFileSync(COOKIES, 'utf8'), /new-session/, 'a bad file changes nothing');
+});
+
+test('v2.5.2 ytcookies: "remove instagram" removes one site only; the status lists the sites without values', async () => {
+  fs.rmSync(COOKIES, { force: true });
+  await sendFile(GOOD); await sendFile(`# Netscape HTTP Cookie File\n${IG}`);
+  sent.length = 0;
+  await handler.handleMessage(sock, dm(OWNER, `${P()}ytcookies`)); await settle();
+  assert.ok(says(/Sites:\* YouTube, Instagram/)); assert.ok(!sent.some((x) => /secret-session|sessionid/.test(x.c.text || '')));
+  sent.length = 0;
+  await handler.handleMessage(sock, dm(OWNER, `${P()}ytcookies remove instagram`)); await settle();
+  assert.ok(says(/Cookies removed for instagram/));
+  const left = fs.readFileSync(COOKIES, 'utf8');
+  assert.ok(!/instagram/.test(left)); assert.match(left, /youtube/);
+  fs.rmSync(COOKIES, { force: true });
+});
+
+test('v2.5.2 cookie jar: sites are told apart (www, subdomains, two-level domains), junk is refused, big files are refused', () => {
+  const jar = require('../core/cookiejar');
+  assert.strictEqual(jar.siteOf('www.instagram.com'), 'instagram.com'); assert.strictEqual(jar.siteOf('.m.facebook.com'), 'facebook.com'); assert.strictEqual(jar.siteOf('.bbc.co.uk'), 'bbc.co.uk');
+  assert.strictEqual(jar.inspect('a\tb\tc').ok, false); assert.strictEqual(jar.inspect('x'.repeat(jar.MAX_BYTES + 1)).ok, false);
+  assert.deepStrictEqual(jar.labels(jar.inspect(`${IG}${GOOD}`).sites), ['Instagram', 'YouTube']);
+});
+
+test('v2.5.2 download error: the owner learns when saved cookies did not open a private post; other people never see that', () => {
+  const { explain } = require('../core/ytdlp');
+  const err = Object.assign(new Error('x'), { code: 'LOGIN_REQUIRED' });
+  fs.rmSync(COOKIES, { force: true });
+  assert.ok(!/cookies are saved/.test(explain(err, { isOwner: true, prefix: '!' })));
+  fs.mkdirSync(path.dirname(COOKIES), { recursive: true }); fs.writeFileSync(COOKIES, GOOD);
+  assert.match(explain(err, { isOwner: true, prefix: '!' }), /cookies are saved but did not open it/);
+  assert.ok(!/cookies|ytcookies/i.test(explain(err, { isOwner: false, prefix: '!' })));
+  fs.rmSync(COOKIES, { force: true });
+});
