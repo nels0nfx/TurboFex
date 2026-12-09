@@ -1,3 +1,16 @@
+TurboFex v2.4.9 - Sources only when they help
+CHANGED IN 2.4.9
+- FIXED (source links appeared on answers that did not use them, or led to a front page; sources are now shown only for results the answer actually cites)
+- FIXED (search results that do not match the question, and bare website front pages, are dropped before the AI sees them; if nothing relevant is left the AI says it could not verify)
+- FIXED (everyday sentences with words like office, windows, switch or champion no longer start a web search)
+
+TurboFex v2.4.8 - AI no longer guesses versions
+CHANGED IN 2.4.8
+- FIXED (a question like "what is the iOS version" was answered from memory with an invented version; software, system, phone and product questions about versions, specs, prices and compatibility are now always searched first)
+- FIXED (when a needed search fails, the AI no longer guesses: it says it could not verify and asks the person to try again or check the official site)
+- IMPROVED (official maker sites rank first; the AI must check source dates, tell release dates from announcement dates, and may state only what a source says; today's date is never treated as proof)
+- IMPROVED (search words are cleaned: no emoji, no dangling words)
+
 TurboFex v2.4.7 - Smarter AI
 CHANGED IN 2.4.7
 - NEW (the AI searches the web by itself for current questions: news, prices, scores, latest versions, "today", "now", Pidgin too; no key and no new service needed; answers list their real source links; if search is down it says so)

@@ -79,13 +79,27 @@ test('a simple question does not search and shows no sources', async () => {
   } finally { setKeys({}); }
 });
 
-test('search failure: the AI is told, and the answer says live search was unavailable (never pretends)', async () => {
+test('search failure on a changing fact: the model is NOT asked, the answer says it could not verify (no guessing)', async () => {
   setKeys({ gemini: 'AIza-test-key-0000000000' });
   try {
-    await net((sys) => gem('I believe it is around 1,500.'), () => json(503, {}), async (calls) => {
+    await net(() => gem('It is iOS 20.'), () => json(503, {}), async (calls) => {
       const out = await ai.chat([{ role: 'user', content: 'latest dollar rate today' }], { smart: true });
-      assert.match(calls.gen[0].systemInstruction.parts[0].text, /search was needed but it FAILED/);
-      assert.match(out, /Live search is unavailable/);
+      assert.strictEqual(calls.gen.length, 0, 'no model guess');
+      assert.match(out, /could not verify/); assert.ok(!/iOS 20/.test(out));
+    });
+  } finally { setKeys({}); }
+});
+
+test('software and device questions are always searched, even without words like latest (the "iOS 20" bug)', async () => {
+  setKeys({ gemini: 'AIza-test-key-0000000000' });
+  try {
+    await net(() => gem('iOS 26.1 is the newest release listed [1].'), () => rss([{ t: 'iOS release notes', u: 'https://developer.apple.com/news/releases/', d: 'iOS 26.1' }]), async (calls) => {
+      const out = await ai.chat([{ role: 'user', content: 'what is the iOS version for \u{1F4F2}' }], { smart: true });
+      assert.ok(calls.search.length >= 1, 'searched');
+      const sys = calls.gen[0].systemInstruction.parts[0].text;
+      assert.match(sys, /Today.s date is NOT evidence/); assert.match(sys, /Never invent version numbers/);
+      assert.ok(!/%F0%9F/.test(calls.search[0]), 'no emoji in the search');
+      assert.match(out, /Sources:\n\[1\] developer\.apple\.com/);
     });
   } finally { setKeys({}); }
 });
@@ -119,7 +133,7 @@ test('a follow-up after a searched answer is searched again with the words of th
   setKeys({ gemini: 'AIza-test-key-0000000000' });
   const jid = '2347000000001@s.whatsapp.net';
   try {
-    await net(() => gem('Answer one [1].'), GOODFEED, async (calls) => {
+    await net(() => gem('Answer one [1].'), () => rss([{ t: 'Samsung latest phone price', u: 'https://example.org/samsung', d: 'Samsung phone price' }]), async (calls) => {
       await chatbot.converse({ jid, ask: 'what is the latest Samsung phone?' });
       const first = calls.search.length;
       await chatbot.converse({ jid, ask: 'and its price?' });
@@ -219,4 +233,24 @@ test('the old AI path (other commands) is unchanged: no search, no date block', 
       assert.strictEqual(calls.search.length, 0);
     });
   } finally { setKeys({}); }
+});
+
+test('sources are shown only when the answer used them; irrelevant results and bare front pages are dropped', async () => {
+  setKeys({ gemini: 'AIza-test-key-0000000000' });
+  try {
+    // the model does not cite anything: no Sources line, no random link
+    await net(() => gem('I could not confirm that from the results.'), GOODFEED, async () => {
+      const out = await ai.chat([{ role: 'user', content: 'what is the dollar to naira rate today?' }], { smart: true });
+      assert.ok(!/Sources|https?:\/\//.test(out), out);
+    });
+    // results that do not match the question, or are only a front page, never reach the AI; nothing left = could not verify
+    await net(() => gem('should not be asked'), () => rss([{ t: 'Cheap shoes sale', u: 'https://shop.example.com/a', d: 'buy now' }, { t: 'Naira rate home', u: 'https://example.org/', d: 'naira rate' }]), async (calls) => {
+      const out = await ai.chat([{ role: 'user', content: 'what is the dollar to naira rate today?' }], { smart: true });
+      assert.strictEqual(calls.gen.length, 0); assert.match(out, /could not verify/); assert.ok(!/https?:\/\//.test(out));
+    });
+  } finally { setKeys({}); }
+});
+
+test('everyday sentences with words like office, windows, switch do not start a search', () => {
+  for (const t of ['I switch off the office windows at night', 'who is the champion of my heart', 'the java code is wrong', 'how do I reset my iPhone']) assert.strictEqual(aisearch.needsSearch(t).need, false, t);
 });
