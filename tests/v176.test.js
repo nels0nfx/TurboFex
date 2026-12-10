@@ -298,3 +298,18 @@ test('v2.5.2 download error: the owner learns when saved cookies did not open a 
   assert.ok(!/cookies|ytcookies/i.test(explain(err, { isOwner: false, prefix: '!' })));
   fs.rmSync(COOKIES, { force: true });
 });
+
+test('v2.5.5 ytcookies: the status shows when each login ends, and "who owner" limits private downloads to the owner', async () => {
+  fs.rmSync(COOKIES, { force: true });
+  const soon = Math.floor(Date.now() / 1000) + 2 * 86400 + 43200;
+  await sendFile(`# Netscape HTTP Cookie File\n.instagram.com\tTRUE\t/\tTRUE\t${soon}\tsessionid\tsecret-x\n`);
+  sent.length = 0;
+  await handler.handleMessage(sock, dm(OWNER, `${P()}ytcookies`)); await settle();
+  assert.ok(says(/Instagram: \*ends in 2 day/)); assert.ok(says(/Private posts: everybody/)); assert.ok(!sent.some((x) => /secret-x/.test(x.c.text || '')));
+  sent.length = 0;
+  await handler.handleMessage(sock, dm(OWNER, `${P()}ytcookies who owner`)); await settle();
+  assert.ok(says(/you only/)); assert.strictEqual(require('../whatsapp/store').getAuto('cookiewho', 'all'), 'owner');
+  await handler.handleMessage(sock, dm(OWNER, `${P()}ytcookies who all`)); await settle();
+  assert.strictEqual(require('../whatsapp/store').getAuto('cookiewho', 'all'), 'all');
+  fs.rmSync(COOKIES, { force: true });
+});

@@ -1,5 +1,5 @@
 // Downloads a video from a link (YouTube, TikTok, Instagram, Facebook, X and most other sites) or from a name.
-const { downloadVideo, explain } = require('../core/ytdlp');
+const { downloadVideo, explain, loginFor } = require('../core/ytdlp');
 const xmedia = require('../core/xmedia');
 const cookiejar = require('../core/cookiejar');
 const fs = require('fs');
@@ -38,7 +38,7 @@ module.exports = {
       if (['missing', 'nomedia', 'big', 'link'].includes(x.why) && !(x.why === 'missing' && hasXLogin())) return reply(xmedia.WHY[x.why]);
     }
     try {
-      const v = await downloadVideo(rest);
+      const v = await downloadVideo(rest, { login: loginFor(isOwner) });
       const caption = [`🎬 *${v.title || 'Video'}*`, v.artist && `👤 ${v.artist}`, v.duration && `⏱️ ${v.duration}`].filter(Boolean).join('\n');
       if (v.ext === '.mp4') return await sock.sendMessage(jid, { video: v.buffer, mimetype: 'video/mp4', caption }, { quoted: msg });
       // another format: sent as a file so it still reaches the person

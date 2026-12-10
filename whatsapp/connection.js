@@ -31,6 +31,7 @@ const adminguard = require('./adminguard');
 const { flushAll } = require('../core/flush');
 const perf = require('./perf');
 const placeholder = require('../core/placeholder');
+const droplog = require('./droplog');
 const replay = require('./replay');
 const welcome = require('./welcome');
 const status = require('./status');
@@ -498,7 +499,11 @@ async function startWhatsApp() {
         continue;
       }
       // 'append' = messages that were waiting while the bot reconnected. Fresh ones are still answered (before, they were dropped).
-      if (type !== 'notify' && !(type === 'append' && !msg.key.fromMe && isFresh(msg))) continue;
+      if (!msg.message && msg.messageStubType) droplog.note('it could not be read (the WhatsApp keys for that chat are out of step: the repair command can fix it)', msg);
+      if (type !== 'notify' && !(type === 'append' && !msg.key.fromMe && isFresh(msg))) {
+        droplog.note(`it arrived as "${type}" ${msg.key.fromMe ? '(sent from the bot number itself)' : '(and is old)'}`, msg);
+        continue;
+      }
       if (replay.isReplay(msg)) {
         diag.stats.replaysIgnored += 1;
         continue;

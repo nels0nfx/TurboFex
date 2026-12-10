@@ -1,3 +1,12 @@
+TurboFex v2.5.5 - Safer packages, private-download control, and clearer logs
+CHANGED IN 2.5.5
+- FIXED (security: the image library (sharp) and the zip library (adm-zip) are updated to versions without the known high-severity holes; the package check now reports none)
+- NEW (the owner can limit saved logins to the owner only: "ytcookies who owner"; "ytcookies who all" restores the old behaviour; YouTube is not affected)
+- NEW (the cookies status shows when each saved login ends and warns when one is about to expire or has expired; no login values are ever shown)
+- NEW (a message that reaches the bot but is not handled leaves one short console line with the reason, at most once every 10 seconds per reason)
+- IMPROVED (uploads for the link command: the main host is tried once more after a short pause when the problem is temporary, and a host failing while another works is no longer logged as an error)
+- NEW (tools/backup.sh: a nightly backup of the login, settings and config, keeping the newest 14)
+
 TurboFex v2.5.4 - WhatsApp library updated to the latest (Baileys 7.2.0)
 CHANGED IN 2.5.4
 - IMPROVED (the WhatsApp library is updated to 7.2.0, the newest; it acknowledges WhatsApp's status notices itself, so the bot's own acknowledgement stays off)

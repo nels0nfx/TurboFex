@@ -17,7 +17,7 @@ module.exports = {
     if (links.kindOf(link) !== 'instagram') return reply('⚠️ That is not an Instagram link. Use *dl* for other sites.');
     const kind = links.instagramKind(link);
     try {
-      const v = await ytdlp.downloadVideo(link);
+      const v = await ytdlp.downloadVideo(link, { login: ytdlp.loginFor(isOwner) });
       const caption = [`📸 *${(v.title || 'Instagram').slice(0, 100)}*`, v.artist && `👤 ${v.artist}`].filter(Boolean).join('\n');
       if (v.ext === '.mp4') return await sock.sendMessage(jid, { video: v.buffer, mimetype: 'video/mp4', caption }, { quoted: msg });
       return await sock.sendMessage(jid, { document: v.buffer, mimetype: v.mimetype, fileName: `instagram${v.ext}`, caption }, { quoted: msg });
