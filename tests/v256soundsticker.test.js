@@ -114,3 +114,35 @@ test('the sticker command: a video with sound goes the sound way; silent video, 
     await cmd.run(mk('video')); assert.strictEqual(sentNormal.length, 5, 'a failed send still gives a sticker');
   } finally { media.handle = handleOrig; media.toSticker = toStickerOrig; ss.send = realSend; ss.fromVideo = realFrom; }
 });
+
+test('the sound sticker gets the same pack name and author as a normal sticker, and the same fields (no explicit width or height)', { skip }, async () => {
+  const store = require('../whatsapp/store');
+  const { readExif } = (() => { try { return require('../core/webpexif'); } catch (e) { return {}; } })();
+  const cfg = store.stickerCfg(); const was = { on: cfg.on, pack: cfg.pack, author: cfg.author };
+  try {
+    store.updateSticker((c) => { c.on = true; c.pack = 'My Pack'; c.author = 'Me'; });
+    const r = await ss.fromVideo(makeVideo('e', { audio: true, seconds: 2 }));
+    const withName = ss.credit(r.webp);
+    assert.ok(withName.includes(Buffer.from('"sticker-pack-name":"My Pack"')) && withName.includes(Buffer.from('"sticker-pack-publisher":"Me"')), 'the pack name and author are inside the sticker');
+    store.updateSticker((c) => { c.on = false; });
+    assert.strictEqual(ss.credit(r.webp), r.webp, 'switched off in the settings: untouched, like a normal sticker');
+    store.updateSticker((c) => { c.on = true; });
+    const lib = await baileys.load();
+    const up = { upload: async () => ({ mediaUrl: 'https://mmg/x', directPath: '/v/x' }), logger: { debug() {}, info() {}, warn() {}, error() {}, child() { return this; } } };
+    const normal = await lib.prepareWAMessageMedia({ sticker: ss.credit(r.webp) }, up);
+    const sent = []; const sock = { user: { id: '1:1@s.whatsapp.net' }, logger: up.logger, waUploadToServer: up.upload, relayMessage: async (j, m) => sent.push(m) };
+    await ss.send(sock, '2348000000000@s.whatsapp.net', undefined, r);
+    const mine = sent[0].stickerMessage;
+    assert.strictEqual(mine.width, normal.stickerMessage.width); assert.strictEqual(mine.height, normal.stickerMessage.height); assert.ok(!mine.width && !mine.height, 'no explicit size');
+    assert.ok(mine.fileLength > r.webp.length, 'the uploaded file is the one WITH the pack name');
+  } finally { store.updateSticker((c) => { c.on = was.on; c.pack = was.pack; c.author = was.author; }); }
+});
+
+test('two stickers made from the SAME video are different files (picture and sound), so WhatsApp can never mix them up', { skip }, async () => {
+  const crypto = require('crypto');
+  const video = makeVideo('f', { audio: true, seconds: 2 });
+  const a = await ss.fromVideo(video); const b = await ss.fromVideo(video);
+  const h = (x) => crypto.createHash('sha256').update(x).digest('hex');
+  assert.notStrictEqual(h(ss.credit(a.webp)), h(ss.credit(b.webp)), 'pictures differ (random pack id)');
+  assert.notStrictEqual(h(a.ogg), h(b.ogg), 'sounds differ (random tag)');
+});

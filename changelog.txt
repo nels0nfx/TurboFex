@@ -1,3 +1,9 @@
+TurboFex v2.5.7 - Sound stickers: pack name and a reliable sound button
+CHANGED IN 2.5.7
+- FIXED (a sticker with sound had no pack name or author; it now gets the same ones as a normal sticker, from the same sticker settings)
+- FIXED (making a sticker from the same video twice produced two identical files, and the second one could show a sound button that did nothing; every sticker and every sound is now a different file, like normal stickers)
+- IMPROVED (a sticker with sound is now sent with exactly the same fields as a normal sticker, without an explicit width and height, so it is shown at the normal size)
+
 TurboFex v2.5.6 - Stickers with sound
 CHANGED IN 2.5.6
 - NEW (sticker: a video that has sound now becomes a sticker WITH its sound, in WhatsApp's new sound-sticker format; the sound is cut to the same length as the animation, up to 8 seconds)
