@@ -268,7 +268,7 @@ test('a version question is answered confidently from a result that states it, u
     await net((sys) => gem('iOS 26.2 is the newest version, released 12 December 2026 [1].'), () => rss([{ t: 'iOS 26.2 release notes', u: 'https://example.org/ios', d: 'iOS 26.2 update' }]), async (calls) => {
       const out = await ai.chat([{ role: 'user', content: 'what is the iOS version' }], { smart: true });
       const sys = calls.gen[0].systemInstruction.parts[0].text;
-      assert.match(sys, /give that answer plainly and confidently/);
+      assert.match(sys, /give it plainly and confidently/);
       assert.ok(calls.search.length >= 2, 'two feeds and a second, official-notes search');
       assert.match(out, /iOS 26\.2/); assert.match(out, /Sources:\n\[1\] example\.org/);
     });

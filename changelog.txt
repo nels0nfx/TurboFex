@@ -1,3 +1,15 @@
+TurboFex v2.5.8 - A real research engine for the AI
+CHANGED IN 2.5.8
+- NEW (research: for app versions, phone-maker software (Samsung, One UI), comparisons and follow-ups, the AI now plans its research first: several different searches, exact lookups and the maker's own pages, all at once, then reads the pages and compares them)
+- NEW (app versions: the Apple App Store is checked through Apple's official lookup in several countries, and Google Play through the app's own listing; each platform is reported separately; "no version shown on Google Play" and "not found on the App Store" are said as they are, and a check that failed to connect is never reported as "not there")
+- NEW (every source is labelled: official store, official maker, GitHub, reference, news, or a third-party APK mirror; a version from APKPure or a similar mirror is never given as the Play Store version)
+- NEW (follow-ups work: "what about the App Store?", "is that stable?", "when was it released?", "give me the official source" are understood from what was researched before in that chat)
+- NEW (if the first round does not settle the question, a different second round is planned: other names, the developer, release notes, the other store; one store is searched again under the name the other store uses)
+- NEW (Node.js and GitHub releases are read from their own official lists, with stable and pre-release told apart)
+- FIXED (an official page whose title lacks the keyword, such as Apple's security releases page, was thrown away as irrelevant)
+- FIXED (when every search and lookup failed, the AI was still given notes about the failures; it now says plainly that nothing could be checked)
+- IMPROVED (the console shows the plan, the lookups and the evidence for each researched question; tools/ai-research-check.js runs all of it on the server)
+
 TurboFex v2.5.7 - Sound stickers: pack name and a reliable sound button
 CHANGED IN 2.5.7
 - FIXED (a sticker with sound had no pack name or author; it now gets the same ones as a normal sticker, from the same sticker settings)
