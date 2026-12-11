@@ -31,6 +31,7 @@ const adminguard = require('./adminguard');
 const { flushAll } = require('../core/flush');
 const perf = require('./perf');
 const placeholder = require('../core/placeholder');
+const soundsticker = require('./soundsticker');
 const droplog = require('./droplog');
 const replay = require('./replay');
 const welcome = require('./welcome');
@@ -210,6 +211,7 @@ async function startWhatsApp() {
     ...versionOpt,
     browser: pickBrowser(Browsers),
     markOnlineOnConnect: false,
+    patchMessageBeforeSending: soundsticker.patch, // a sticker that carries sound becomes the sound-sticker format just before sending
     syncFullHistory: false,
     // The library closes the connection when WhatsApp was silent for this time + 5 seconds. A busy bot (many groups, big saves,
     // pictures being made) can freeze for a few seconds: with 25 seconds that was taken for a dead connection, the bot reconnected
