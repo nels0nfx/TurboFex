@@ -56,7 +56,7 @@ const quiet = console.log;
       line(`  evidence: ${d.results ?? 0} web results (${d.relevant ?? 0} relevant), ${d.structured ?? 0} official/structured items, ${d.pagesRead ?? 0} pages read; model: ${d.service || 'none'}; sources cited: ${d.cited ? 'yes' : 'no'}`);
       if (d.failure) line(`  note: ${cut(d.failure, 140)}`);
     } else {
-      line('research triggered: no (answered from knowledge, no search needed)');
+      line(error ? 'research: not recorded (the AI service failed before the answer; see the reason below)' : 'research triggered: no (answered directly: a basic question needs no search)');
     }
     if (error) {
       failed += 1;

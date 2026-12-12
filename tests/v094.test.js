@@ -305,16 +305,16 @@ test('the chatbot says it could not answer (it used to stay silent); only the ow
   store.setAuto('chatbot', { on: true, scope: 'all', chats: [] });
   const sent = [];
   const sock = { sendMessage: async (j, c) => { sent.push(c.text); return {}; } };
-  const dm = (id) => ({ key: { remoteJid: `27833333333${id}@s.whatsapp.net`, id: `C${id}`, fromMe: false }, message: { conversation: 'hello' }, pushName: 'Ada' });
+  const dm = (id) => ({ key: { remoteJid: `27833333333${id}@s.whatsapp.net`, id: `C${id}`, fromMe: false }, message: { conversation: 'tell me about volcanoes' }, pushName: 'Ada' });
   try {
     await withFetch(() => errReply(401, 'Authentication required'), async () => {
       const m = dm(1);
-      await chatbot.maybeReply({ sock, msg: m, jid: m.key.remoteJid, text: 'hello', botIds: ['27899999999'], isOwner: async () => false });
+      await chatbot.maybeReply({ sock, msg: m, jid: m.key.remoteJid, text: 'tell me about volcanoes', botIds: ['27899999999'], isOwner: async () => false });
       assert.strictEqual(sent.length, 1);
       assert.match(sent[0], /could not think of an answer/);
       assert.ok(!/Reason|Authentication/.test(sent[0]), 'members see no technical text');
       const o = dm(2);
-      await chatbot.maybeReply({ sock, msg: o, jid: o.key.remoteJid, text: 'hello', botIds: ['27899999999'], isOwner: async () => true });
+      await chatbot.maybeReply({ sock, msg: o, jid: o.key.remoteJid, text: 'tell me about volcanoes', botIds: ['27899999999'], isOwner: async () => true });
       assert.match(sent[1], /Reason:/);
       assert.match(sent[1], /setapi gemini/);
       // not twice in a row in the same chat
@@ -358,10 +358,10 @@ test('.ai tells the owner why it failed and members only that it is busy', async
   setKeys({});
   const ask = find(aiCmds, 'ai');
   await withFetch(() => errReply(500, 'down'), async () => {
-    const member = await run(ask, 'hello');
+    const member = await run(ask, 'tell me about volcanoes');
     assert.match(member.text, /not answering/);
     assert.ok(!/Reason/.test(member.text));
-    const owner = await run(ask, 'hello', { isOwner: true });
+    const owner = await run(ask, 'tell me about volcanoes', { isOwner: true });
     assert.match(owner.text, /Reason:/);
     assert.match(owner.text, /chatbot test/);
   });

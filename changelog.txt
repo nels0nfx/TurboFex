@@ -1,3 +1,15 @@
+TurboFex v2.5.9 - The AI keeps working when its services are busy, and stays within its evidence
+CHANGED IN 2.5.9
+- NEW (basic questions need no AI service at all: the time, the date, the year and plain sums are answered by the bot itself, instantly and correctly)
+- NEW (real-time data on request: live weather (Open-Meteo), live crypto prices (CoinGecko), exchange rates, official release lists, always with the time of the data)
+- FIXED (a busy AI service (rate limit) no longer makes the AI fail: a short wait is waited out and the same model answers; a model that does not exist for your key is remembered and skipped; the research planner uses the small models first; the evidence given to the AI is kept short)
+- NEW (when every AI service is busy or down, the official facts that were found are shown directly with their sources, and a greeting or a thank-you still gets a friendly reply)
+- FIXED (an app page on Google Play that opened but could not be read was reported as "not on Google Play"; it is now reported as unverified, and the parser reads more kinds of pages)
+- NEW (the answer is checked against the evidence: a version number that no source states is removed, so the AI cannot add what it half-remembers, like a wrong Android version)
+- FIXED (the AI sometimes wrote a second, made-up list of sources; the bot now adds only the real one)
+- FIXED (operating systems and phone software such as Android or One UI are no longer sent to the app stores or GitHub)
+- IMPROVED (Bing is asked first and DuckDuckGo only when Bing gives little, because DuckDuckGo blocks servers and costs time; the official iOS and Android release pages are read; connection failures now show their real cause)
+
 TurboFex v2.5.8 - A real research engine for the AI
 CHANGED IN 2.5.8
 - NEW (research: for app versions, phone-maker software (Samsung, One UI), comparisons and follow-ups, the AI now plans its research first: several different searches, exact lookups and the maker's own pages, all at once, then reads the pages and compares them)

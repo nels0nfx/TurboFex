@@ -122,7 +122,7 @@ test('exact maths is given to the model, and hard questions get thinking room', 
   setKeys({ gemini: 'AIza-test-key-0000000000' });
   try {
     await net(() => gem('Answer is 1260.'), () => { throw new Error('x'); }, async (calls) => {
-      await ai.chat([{ role: 'user', content: 'calculate 15% of 8400' }], { smart: true });
+      await ai.chat([{ role: 'user', content: 'if I pay 15% of 8400 as tax, what remains for me afterwards?' }], { smart: true });
       assert.match(calls.gen[0].systemInstruction.parts[0].text, /15% of 8400 = 1260/);
       assert.ok(calls.gen[0].generationConfig.maxOutputTokens >= 3000, 'more room for a deep question');
     });

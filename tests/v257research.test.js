@@ -65,7 +65,7 @@ async function fakeFetch(url, opts = {}) {
   url = String(url);
   world.log.push(url);
   if (url.includes('generativelanguage')) return world.model(JSON.parse(opts.body));
-  if (/bing\.com\/search/.test(url)) return world.searchDown ? R(503, 'down') : rss(searchResults(url.split('q=')[1].split('&')[0]));
+  if (/bing\.com\/search/.test(url)) return world.searchDown ? R(503, 'down') : rss([...searchResults(url.split('q=')[1].split('&')[0]), ...(world.bingMany ? [1, 2, 3, 4, 5].map((i) => ({ t: `Extra result ${i}`, u: `https://blog.example.net/extra-${i}` })) : [])]);
   if (/duckduckgo/.test(url)) return R(202, '<html>anomaly: unusual traffic</html>', 'text/html');
   if (/news\.google\.com/.test(url)) return world.searchDown ? R(503, 'down') : rss(searchResults(url.split('q=')[1].split('&')[0]));
   if (/endoflife\.date\/api\/all\.json/.test(url)) return R(200, EOL.all);
@@ -75,7 +75,7 @@ async function fakeFetch(url, opts = {}) {
   if (/er-api\.com/.test(url)) return R(500, {});
   const it = /itunes\.apple\.com\/search\?term=([^&]+)&entity=software&country=(\w+)/.exec(url);
   if (it) return world.itunesDown ? R(500, {}) : R(200, { resultCount: 1, results: /onestate/i.test(decodeURIComponent(it[1])) ? (world.itunes[it[2]] || []) : [] });
-  if (/play\.google\.com\/store\/apps\/details\?id=com\.onestate\.rp/.test(url)) return world.playDown ? R(500, '') : new Response(playHtml(world.play.version), { status: 200, headers: { 'content-type': 'text/html' } });
+  if (/play\.google\.com\/store\/apps\/details\?id=com\.onestate\.rp/.test(url)) return world.playDown ? R(500, '') : new Response(world.playRaw !== undefined ? world.playRaw : playHtml(world.play.version), { status: 200, headers: { 'content-type': 'text/html' } });
   if (/play\.google\.com\/store\/search/.test(url)) return new Response('<a href="/store/apps/details?id=com.onestate.rp">x</a>', { status: 200, headers: { 'content-type': 'text/html' } });
   const key = url.replace(/^https?:\/\//, '').replace(/[?#].*$/, '');
   if (PAGES[key]) return page(PAGES[key]);
@@ -137,7 +137,7 @@ function model(body) {
 
 async function withWorld(fn, tweak = () => {}) {
   store.setApiKey('gemini', KEY);
-  Object.assign(world, { play: { version: '2.3.1' }, searchDown: false, itunesDown: false, playDown: false, badPlanner: false, plannerAssert: null, answer: null, modelCalls: [], log: [], model });
+  Object.assign(world, { play: { version: '2.3.1' }, searchDown: false, itunesDown: false, playDown: false, badPlanner: false, plannerAssert: null, answer: null, modelCalls: [], log: [], model, playRaw: undefined, bingMany: false });
   world.itunes = { ng: [{ trackName: 'OneState RP', version: '2.1.0', currentVersionReleaseDate: '2026-12-02T10:00:00Z', sellerName: 'OneState Labs Ltd', bundleId: 'com.onestate.rp', trackViewUrl: 'https://apps.apple.com/ng/app/onestate-rp/id123456789?uo=4', minimumOsVersion: '16.0', formattedPrice: 'Free' }] };
   tweak();
   aisearch.clearCache(); aidata.clearCache(); aistores.clearCache(); chatbot.forget(OWNER);
@@ -336,4 +336,109 @@ test('the parser for Google Play listings: reads the app, ignores moved slots by
   assert.strictEqual(aistores.parsePlay(playHtml(null), 'com.onestate.rp').version, null);
   assert.strictEqual(aistores.parsePlay('<html>nothing here</html>', 'x.y'), null);
   assert.strictEqual(aistores.parsePlay('AF_initDataCallback({key: \'ds:5\', hash: \'1\', data:[[[broken, sideChannel: {}});', 'x.y'), null);
+});
+
+
+// ======================= v2.5.9: reliability, grounding, unreadable pages, planner guard, busy AI service
+test('every AI service rate limited: the official facts are shown directly (with sources) instead of an error', async () => {
+  await withWorld(async () => {
+    world.model = () => R(429, { error: { message: 'Rate limit reached' } });
+    const out = await ask('compare the latest OneState RP versions on both stores');
+    assert.match(out, /Version shown on Google Play: 2\.3\.1/); assert.match(out, /Current version on the App Store: 2\.1\.0/);
+    assert.match(out, /straight from the official lookups/); assert.match(out, /Sources:/);
+  });
+});
+
+test('the grounding check: a version the evidence does not contain is caught, the answer is written again, and what is still unsupported is cut', async () => {
+  await withWorld(async () => {
+    let calls = 0;
+    world.answer = (sys, q) => (/CORRECTION/.test(sys) ? 'Newest stable: One UI 9.0 on Android 17 [1].' : (calls++, 'One UI 9.0 is built on Android 15 [1].'));
+    const out = await ask("what's the latest stable One UI version");
+    assert.ok(!/Android 15/.test(out), out); assert.match(out, /Android 17/); assert.strictEqual(calls, 1);
+  });
+  await withWorld(async () => {
+    world.answer = () => 'One UI 9.0 is the newest [1].\nIt is built on Android 15 and 9.9.9 [1].';
+    const out = await ask("what's the latest stable One UI version");
+    assert.ok(!/Android 15|9\.9\.9/.test(out), out); assert.match(out, /One UI 9\.0 is the newest/);
+  });
+});
+
+test('a "Sources" list written by the model is replaced by the real one (never two)', async () => {
+  await withWorld(async () => {
+    world.answer = (sys, q) => `${answerFrom(sys, q)}\n\nSources:\n[1] made up - https://nope.example`;
+    const out = await ask("what's the latest iOS version for iPhone");
+    assert.strictEqual((out.match(/Sources:/g) || []).length, 1); assert.ok(!/made up|nope\.example/.test(out));
+  });
+});
+
+test('a Play listing that opens but cannot be read is "unreadable" (unverified), NEVER "not on Google Play"', async () => {
+  await withWorld(async () => {
+    world.playRaw = '<html><body>consent page, no app data here</body></html>';
+    await ask("what's the latest version of OneState RP on Play Store");
+    const sys = world.modelCalls.filter((c) => /WEB RESULTS/.test(c.sys)).pop().sys;
+    assert.match(sys, /could NOT be read/); assert.match(sys, /NOT evidence that the app is missing/); assert.ok(!/found NO listing/.test(sys));
+  });
+  await withWorld(async () => {
+    world.playRaw = '<html><head><title>OneState RP - Apps on Google Play</title></head><body>layout changed</body></html>';
+    await ask("what's the latest version of OneState RP on Play Store");
+    const sys = world.modelCalls.filter((c) => /WEB RESULTS/.test(c.sys)).pop().sys;
+    assert.match(sys, /OneState RP on Google Play/); assert.match(sys, /Version shown on Google Play: NOT READABLE/);
+  });
+});
+
+test('the planner cannot send operating-system questions to the app stores or GitHub', async () => {
+  await withWorld(async () => {
+    const real = world.model;
+    world.model = (body) => (/RESEARCH PLANNER/.test(body.systemInstruction.parts[0].text)
+      ? R(200, { candidates: [{ content: { parts: [{ text: JSON.stringify({ needs_research: true, subject: { type: 'app', name: 'Samsung Android', platforms: ['play', 'appstore'] }, queries: ['Samsung Android latest stable'], lookups: [{ tool: 'play', term: 'Samsung Android' }, { tool: 'appstore', term: 'Samsung Android' }, { tool: 'github', term: 'samsung/android' }] }) }] } }] })
+      : real(body));
+    await ask("what's the latest Samsung Android version");
+    assert.strictEqual(hit(/itunes\.apple\.com/), 0); assert.strictEqual(hit(/play\.google\.com\/store/), 0); assert.strictEqual(hit(/api\.github\.com/), 0);
+  });
+});
+
+test('Bing answers well: DuckDuckGo is not asked at all (it blocks servers and costs time); with few results it is', async () => {
+  await withWorld(async () => {
+    world.bingMany = true;
+    await ask("what's the latest version of OneState RP on Play Store");
+    assert.strictEqual(hit(/duckduckgo/), 0, 'enough from Bing');
+  });
+  await withWorld(async () => {
+    await ask("what's the latest version of OneState RP on Play Store");
+    assert.ok(hit(/duckduckgo/) >= 1, 'a thin answer from Bing gets company');
+  });
+});
+
+test('the evidence given to the model is kept short (free AI services limit the tokens per minute)', () => {
+  const items = Array.from({ length: 12 }, (_, i) => ({ title: `Item ${i}`, url: `https://example.org/${i}`, kind: 'news', excerpt: 'x'.repeat(2000) }));
+  const block = aisearch.blockOf(items);
+  assert.ok(block.length < 7600, `block ${block.length}`); assert.ok(block.startsWith('[1]')); assert.ok(!block.includes('x'.repeat(900)), 'long pages are cut');
+});
+
+test('real-time data: weather (Open-Meteo) and crypto prices (CoinGecko) are fetched live and labelled with their time', async () => {
+  const seen = [];
+  global.fetch = async (url) => {
+    url = String(url); seen.push(url);
+    if (/geocoding-api\.open-meteo\.com/.test(url)) return R(200, { results: [{ name: 'Lagos', country: 'Nigeria', admin1: 'Lagos', latitude: 6.45, longitude: 3.39 }] });
+    if (/api\.open-meteo\.com\/v1\/forecast/.test(url)) return R(200, { current: { time: '2026-12-12T09:00', temperature_2m: 29.4, apparent_temperature: 33, relative_humidity_2m: 78, weather_code: 2, wind_speed_10m: 11, precipitation: 0 }, daily: { time: ['2026-12-12', '2026-12-13'], weather_code: [2, 61], temperature_2m_min: [24, 24], temperature_2m_max: [31, 30], precipitation_probability_max: [20, 70] } });
+    if (/api\.coingecko\.com/.test(url)) return R(200, { bitcoin: { usd: 98765.4, ngn: 160000000, usd_24h_change: 1.234, last_updated_at: 1796900000 } });
+    throw new Error(`unexpected ${url}`);
+  };
+  try {
+    aidata.clearCache();
+    const w = await aidata.weather('what is the weather in Lagos today', { adapters: [] });
+    assert.match(w[0].excerpt, /LIVE weather for Lagos/); assert.match(w[0].excerpt, /29\.4 °C/); assert.match(w[0].excerpt, /rain chance 70%/);
+    const c = await aidata.crypto('what is the bitcoin price now', { adapters: [] });
+    assert.match(c[0].excerpt, /bitcoin: 98,765\.4 USD/); assert.match(c[0].excerpt, /24h change 1\.23%/);
+    assert.deepStrictEqual(await aidata.weather('how are you', { adapters: [] }), [], 'no weather intent: nothing fetched');
+    assert.strictEqual(aidata.placeOf('weather in Port Harcourt today'), 'Port Harcourt');
+    const all = await aidata.collect('bitcoin price and the weather in Lagos', { adapters: [] });
+    assert.ok(all.some((x) => x.source === 'CoinGecko') && all.some((x) => x.source === 'Open-Meteo'));
+  } finally { global.fetch = realFetch; aidata.clearCache(); }
+});
+
+test('the official release pages for iOS and Android are known; software that is not Apple or Google gets none', () => {
+  assert.deepStrictEqual(aidata.officialPages('latest iOS for iPhone'), ['https://support.apple.com/en-us/100100']);
+  assert.deepStrictEqual(aidata.officialPages('latest android version'), ['https://developer.android.com/about/versions']);
+  assert.deepStrictEqual(aidata.officialPages('latest samsung android'), []); assert.deepStrictEqual(aidata.officialPages('latest node version'), []);
 });
