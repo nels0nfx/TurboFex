@@ -166,7 +166,7 @@ test('choose picks at once; spinwheel (the same command) spins first; "|" wins o
   m = await run('spinwheel', 'pizza, burgers, sushi', { cmdName: 'spinwheel' });
   const finals = m.sent.filter((s) => s.c.edit).map((s) => s.c.text);
   assert.ok(finals.length >= 4);
-  assert.match(finals[finals.length - 1], /The wheel stopped![\s\S]*(pizza|burgers|sushi)/);
+  assert.match(finals[finals.length - 1], /The wheel stopped\.[\s\S]*(pizza|burgers|sushi)/);
   assert.match(last(await run('choose', 'only')), /Usage/);
   assert.match(last(await run('wheel', Array.from({ length: 21 }, (_, i) => `o${i}`).join(','), { cmdName: 'wheel' })), /20 choices/);
 });

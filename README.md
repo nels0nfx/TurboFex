@@ -1,12 +1,12 @@
-# ⚡ TurboFex v2.6.0
+<div align="center">
 
-# ⚡ TurboFex v2.6.0
+# ⚡ TurboFex v2.6.1
 
 **A WhatsApp bot that runs your groups and gives your chats tools, games and fun.**
 
 [![Join the channel](https://img.shields.io/badge/WhatsApp-Join%20Channel-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://whatsapp.com/channel/0029VbDpuKM8qIzkoQscOE2w)
 [![Support group](https://img.shields.io/badge/Telegram-Support%20Group-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/+7PwU2Vo9czE1NTRk)
-[![Pair your bot](https://img.shields.io/badge/Pair-Your%20Bot-black?style=for-the-badge&logo=github&logoColor=white)](https://turbofex-pair.onrender.com)
+[![Pair your bot](https://img.shields.io/badge/Pair-Your%20Bot-black?style=for-the-badge&logo=github&logoColor=white)](https://turbofex.duckdns.org)
 
 ![Node.js](https://img.shields.io/badge/Node.js-20+-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Multi--Device-blue?style=flat-square)
@@ -51,7 +51,7 @@ You need a WhatsApp number for the bot and a place where the bot can keep runnin
 
    | Platform | Link |
    |---|---|
-   | 🔗 Pairing site | https://turbofex-pair.onrender.com |
+   | 🔗 Pairing site | https://turbofex.duckdns.org |
 
 3. **Give the ID to the bot.** Open `session_id.txt` (it is in the main folder of the ZIP), paste the ID after `SESSION_ID=`, save, and **start the bot straight away**.
 4. **Try it.** Add the bot to a group, make it a group admin, and send **`.ping`**, then **`.help`**.

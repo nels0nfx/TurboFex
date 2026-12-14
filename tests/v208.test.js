@@ -41,8 +41,8 @@ test('the English texts are still written like that in the bot', () => {
 });
 
 test('everyday command replies (part 2) are translated', () => {
-  assert.strictEqual(i18n.translate('🤝 It\'s a draw!', 'fr'), '🤝 Égalité !');
-  assert.strictEqual(i18n.translate('🎉 You win!', 'es'), '🎉 ¡Ganas!');
-  assert.strictEqual(i18n.translate('🎉 You win!', 'en'), '🎉 You win!');
+  assert.strictEqual(i18n.translate('It\'s a draw.', 'fr'), 'Égalité.');
+  assert.strictEqual(i18n.translate('You win.', 'es'), 'Ganas.');
+  assert.strictEqual(i18n.translate('You win.', 'en'), 'You win.');
   assert.ok(i18n.translate('▸ `{}undo` stops it.', 'pt').includes('`{}undo`'));
 });

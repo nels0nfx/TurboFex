@@ -663,7 +663,7 @@ test('neverhaveiever does not repeat, spinwheel announces a winner', async () =>
   const m = await run('spinwheel', 'pizza, burgers, sushi');
   const finals = m.sent.filter((s) => s.c.edit).map((s) => s.c.text);
   assert.ok(finals.length >= 4, 'it spins, then stops');
-  assert.match(finals[finals.length - 1], /The wheel stopped![\s\S]*(pizza|burgers|sushi)/);
+  assert.match(finals[finals.length - 1], /The wheel stopped\.[\s\S]*(pizza|burgers|sushi)/);
   assert.match(last(await run('spinwheel', 'only')), /Usage/);
   assert.match(last(await run('spinwheel', Array.from({ length: 21 }, (_, i) => `o${i}`).join(','))), /20 choices/);
 });

@@ -248,7 +248,7 @@ async function handleMessageInner(sock, msg) {
     const who = whoJid(msg, sock);
     const got = who ? levels.award(jid, who) : null;
     if (got && got.up) {
-      sock.sendMessage(jid, { text: plainStyle.out(`🎉 *Level up!*\n@${num(who)} reached *level ${got.level}*`), mentions: [who] }, { quoted: msg }).catch(() => {});
+      sock.sendMessage(jid, { text: plainStyle.out(`*Level up.*\n@${num(who)} reached *level ${got.level}*`), mentions: [who] }, { quoted: msg }).catch(() => {});
     }
   }
 

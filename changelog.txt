@@ -1,3 +1,12 @@
+TurboFex v2.6.1 - Plain, consistent replies and a password fix
+CHANGED IN 2.6.1
+- IMPROVED (replies: removed leftover decoration the plain style missed: party and face emoji, exclamation marks and filler in game results, level-up, welcome, ping, coin, dice, wheel, love meter, slots, rock paper scissors, age, countdown and similar replies)
+- IMPROVED (progress notices: removed "Searching YouTube..."; "Please wait" notices now say when to try again)
+- IMPROVED (member-visible text: a missing sticker tool no longer names internal packages)
+- FIXED (password: the password is sent in a code block, so WhatsApp can no longer turn characters such as * or _ into bold or italics)
+- FIXED (README: broken header block)
+- NOTE (translations: the changed lines were updated in French, Spanish, Portuguese, Arabic and Indonesian)
+
 TurboFex v2.6.0 - A smarter AI: better models, deeper thinking, memory, and a way to measure it
 CHANGED IN 2.6.0
 - IMPROVED (model choice: retired models are removed from the lineup; real questions go to the strongest model that still has quota, plain chat goes to the small models; a model whose quota is used up is put aside until it is free, and a weaker model that stood in during a rate limit no longer stays in charge)
