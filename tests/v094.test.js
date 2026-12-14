@@ -269,12 +269,12 @@ test('AI: a retired Gemini model is skipped and the next one answers (and is rem
   try {
     await withFetch((url) => (/gemini-flash-latest/.test(url) ? errReply(404, 'models/gemini-flash-latest is not found') : geminiReply('Hello from Gemini')), async (log) => {
       assert.strictEqual(await ai.chat([{ role: 'user', content: 'hi' }]), 'Hello from Gemini');
-      assert.ok(log[0].url.includes('gemini-flash-latest') && log[1].url.includes('gemini-3.5-flash'), 'the next model was tried');
+      assert.ok(log[0].url.includes('gemini-flash-latest') && log[1].url.includes('gemini-3.6-flash'), 'the next model was tried');
       assert.ok(!log.some((l) => l.url.includes('key=')), 'the key is not put in the address');
       assert.strictEqual(log[0].opts.headers['x-goog-api-key'], 'AIza-test-key-0000000000');
       log.length = 0;
       await ai.chat([{ role: 'user', content: 'again' }]);
-      assert.ok(log[0].url.includes('gemini-3.5-flash'), 'the model that worked is tried first next time');
+      assert.ok(log[0].url.includes('gemini-3.6-flash'), 'the missing model is not asked again: the next one goes first');
     });
   } finally { setKeys({}); }
 });

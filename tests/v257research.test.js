@@ -40,6 +40,7 @@ const world = { play: { version: '2.3.1' }, itunes: { ng: [{ trackName: 'OneStat
 
 function searchResults(q) {
   q = decodeURIComponent(q).toLowerCase();
+  if (/s26|iphone 17/.test(q)) return [{ t: 'iPhone 17 Pro Max vs Galaxy S26 Ultra: camera comparison', u: 'https://www.gsmarena.com/compare-iphone-17-pro-max-vs-galaxy-s26-ultra.php' }, { t: 'Samsung Galaxy S26 Ultra review', u: 'https://www.notebookcheck.net/galaxy-s26-ultra-review.html' }];
   if (/one ?ui|samsung/.test(q)) return [{ t: 'One UI 9.0 Update Notice', u: 'https://www.samsung.com/hk_en/support/newsalert/129982/' }, { t: 'Samsung releases stable One UI 9.0 update for Galaxy A27', u: 'https://www.sammobile.com/news/samsung-releases-stable-one-ui-9-0-update-galaxy-a27/' }, { t: 'One UI - Wikipedia', u: 'https://en.wikipedia.org/wiki/One_UI' }];
   if (/onestate/.test(q)) return [{ t: 'OneState RP - Apps on Google Play', u: 'https://play.google.com/store/apps/details?id=com.onestate.rp' }, { t: 'OneState RP APK 1.4.3 download - APKPure', u: 'https://apkpure.com/onestate-rp/com.onestate.rp' }, { t: 'OneState RP official site', u: 'https://onestaterp.example/download' }];
   if (/ios|iphone|apple/.test(q)) return [{ t: 'Apple security releases', u: 'https://support.apple.com/en-us/100100' }];
@@ -50,6 +51,8 @@ function searchResults(q) {
   return [{ t: `Result for ${q}`, u: 'https://blog.example.net/post' }];
 }
 const PAGES = {
+  'www.gsmarena.com/compare-iphone-17-pro-max-vs-galaxy-s26-ultra.php': 'iPhone 17 Pro Max camera: 48 MP main, 48 MP ultrawide, 48 MP 5x telephoto. Galaxy S26 Ultra camera: 200 MP main, 50 MP ultrawide, 50 MP 5x telephoto, 10 MP 3x telephoto. Display: iPhone 17 Pro Max 6.9 inch 120 Hz. Galaxy S26 Ultra 6.9 inch 120 Hz. Battery: 5000 mAh on the Galaxy S26 Ultra.',
+  'www.notebookcheck.net/galaxy-s26-ultra-review.html': 'Galaxy S26 Ultra review: the camera system is the most versatile on any phone, with strong zoom.',
   'support.apple.com/en-us/100100': 'Apple security releases. iOS 26.2 and iPadOS 26.2 were released on 1 Dec 2026. iOS 26.1 was released on 3 Nov 2026.',
   'developer.android.com/about/versions': 'Android 17 is the current stable release, released on 10 Jun 2026. Android 18 is in developer preview.',
   'nodejs.org/en/download': 'Download Node.js. Node.js 24.11.0 is the current LTS release.',
@@ -84,6 +87,7 @@ async function fakeFetch(url, opts = {}) {
 
 // ---- the fake model: it answers ONLY from the evidence it is given
 const planFor = (q, previous) => {
+  if (/iphone 17|s26|camera/i.test(q) && (/iphone 17/i.test(q) || /iPhone 17 Pro Max/.test(previous))) return { subject: { type: 'device', name: 'iPhone 17 Pro Max vs Samsung Galaxy S26 Ultra', platforms: [] }, queries: [`iPhone 17 Pro Max vs Galaxy S26 Ultra ${/camera/i.test(q) ? 'camera ' : ''}comparison`, 'Samsung Galaxy S26 Ultra specifications review'], lookups: [] };
   if (/other platform|app store\?/i.test(q) && /store-google/.test(previous)) return { subject: { type: 'app', name: 'OneState RP', platforms: ['appstore'] }, queries: ['OneState RP App Store'], lookups: [] };
   if (/stable release|released|official source/i.test(q) && previous !== 'none') return { subject: { type: 'app', name: 'OneState RP', platforms: [] }, queries: [], lookups: [], reuse_previous: true };
   if (/compare/i.test(q)) return { subject: { type: 'app', name: 'OneState RP', platforms: ['play', 'appstore'] }, queries: ['OneState RP Google Play App Store version', 'OneState RP developer OneState Labs'], lookups: [] };
@@ -101,6 +105,7 @@ function answerFrom(sys, question) {
     if (nums.length) return `The official sources are the store listings: ${nums.map((x) => `[${x}]`).join(' ')}.`;
   }
   const out = [];
+  if (/iphone 17|s26|camera/i.test(question) && /200 MP/.test(ev)) out.push(`Camera: the Galaxy S26 Ultra has a 200 MP main sensor and four rear cameras including a 3x and a 5x telephoto; the iPhone 17 Pro Max has three 48 MP cameras [${num('camera comparison')}]. Overall the S26 Ultra has the stronger zoom range, the iPhone is more consistent for video.`);
   if (/play store|google play|both stores|compare|stable release|released|official source/i.test(question) || /OneState/.test(ev)) {
     const play = /Version shown on Google Play: ([\d.]+)/.exec(ev); const apple = /Current version on the App Store: ([\d.]+) \(released ([\d-]+)\)/.exec(ev);
     if (play) out.push(`Google Play (Android): ${play[1]} [${num('on Google Play')}], updated 2026-12-03.`);
@@ -441,4 +446,17 @@ test('the official release pages for iOS and Android are known; software that is
   assert.deepStrictEqual(aidata.officialPages('latest iOS for iPhone'), ['https://support.apple.com/en-us/100100']);
   assert.deepStrictEqual(aidata.officialPages('latest android version'), ['https://developer.android.com/about/versions']);
   assert.deepStrictEqual(aidata.officialPages('latest samsung android'), []); assert.deepStrictEqual(aidata.officialPages('latest node version'), []);
+});
+
+
+test('a phone comparison is researched (specs from a comparison page), and "What about the camera?" keeps the same two phones without asking', async () => {
+  await withWorld(async () => {
+    world.plannerAssert = (user, prev) => { if (/CURRENT QUESTION: What about the camera/.test(user)) assert.match(prev, /iPhone 17 Pro Max/, 'the planner is told which phones were discussed'); };
+    const first = await ask('Which phone is better, iPhone 17 Pro Max or Samsung S26 Ultra?');
+    assert.ok(hit(/gsmarena\.com/) >= 1, 'the comparison page was really read'); assert.match(first, /Camera|camera/);
+    const second = await ask('What about the camera?');
+    assert.match(second, /200 MP/); assert.ok(!/which (two )?(phones|models|devices)/i.test(second), 'it does not ask which phones');
+    const d = aisearch.diag[aisearch.diag.length - 1];
+    assert.ok(d.plan.queries.some((x) => /camera/i.test(x)), 'the camera is in the searches'); assert.ok(world.modelCalls.some((c) => /RESEARCH PLANNER/.test(c.sys) && /iPhone 17 Pro Max/.test(c.user)));
+  });
 });

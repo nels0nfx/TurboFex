@@ -1,6 +1,6 @@
-# ⚡ TurboFex v2.5.9
+# ⚡ TurboFex v2.6.0
 
-# ⚡ TurboFex v2.5.9
+# ⚡ TurboFex v2.6.0
 
 **A WhatsApp bot that runs your groups and gives your chats tools, games and fun.**
 
@@ -18,8 +18,8 @@
 
 TurboFex protects groups from spam and links, welcomes new members, answers questions, makes stickers, plays games, and more.
 
-<!-- counts: 311 commands, 13 categories -->
-Members can use **311 commands in 13 categories** (the bot owner has even more, such as settings and diagnostics). Send `.menu` to see them all.
+<!-- counts: 312 commands, 13 categories -->
+Members can use **312 commands in 13 categories** (the bot owner has even more, such as settings and diagnostics). Send `.menu` to see them all.
 
 > ⚠️ **Please read:** WhatsApp does not officially allow bots, and a number used for a bot can be banned.
 > Use a **spare number** for the bot, never your main one.
@@ -277,15 +277,18 @@ Developers: the project is plain Node.js (CommonJS, no build step). `npm test` r
 
 </div>
 
-## AI answers (v2.5.9)
+## AI answers (v2.6.0)
 The `ai` command and the chatbot search the web by themselves when a question needs current facts (news, prices, scores, latest versions, "today", "now"). This needs no extra key: it reads public search feeds (Bing, Google News, DuckDuckGo). The real date and time come from the bot's clock, so set `TIMEZONE` (for example `Africa/Lagos`). Answers that used the web end with their source links. If search is down the answer says so.
 
 To test the AI's web search on your server: `node tools/ai-search-check.js` (add `--ask` to also ask the real AI model). It shows, for each question, which search services answered and what reached the model. The bot's console also prints one `AI search | ...` line per searched question.
 
-## Private posts (v2.5.9)
+## Private posts (v2.6.0)
 A private post can only be opened by a logged-in account that is allowed to see it. Export a cookies.txt from a browser where a spare account is logged in (for a private account, one that follows it) and send it to the bot with `.ytcookies` as the caption. Do it once per site (Instagram, Facebook, TikTok, X); sites are kept side by side. `.ytcookies` lists the saved sites, `.ytcookies remove instagram` removes one.
 
-## Backups (v2.5.9)
+## Backups (v2.6.0)
 `sh tools/backup.sh` copies the bot's login (`session`), its settings (`data`) and its private settings file into `~/turbofex-backups` (newest 14 kept). For a nightly backup add this line with `crontab -e`: `0 3 * * * sh $HOME/turbofex/tools/backup.sh >/dev/null 2>&1`. The backups hold the bot's login, so keep them private.
 
 To test the AI's research on your server with the real internet: `node tools/ai-research-check.js` (it needs an AI key). It runs ten standard questions and the follow-ups and shows the plan, every search and store lookup, the sources found and the final answer.
+
+## Measuring the AI (v2.6.0)
+`node tools/ai-audit.js` tests every model your keys can use and says what to change. `node tools/ai-benchmark.js --mode legacy` and `--mode new` run the same 45 questions (15 categories) the old way and the new way; `node tools/ai-benchmark.js --compare before.json after.json` shows the difference. Add `--only gemini` or `--only groq` to compare models fairly.

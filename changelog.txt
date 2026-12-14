@@ -1,3 +1,15 @@
+TurboFex v2.6.0 - A smarter AI: better models, deeper thinking, memory, and a way to measure it
+CHANGED IN 2.6.0
+- IMPROVED (model choice: retired models are removed from the lineup; real questions go to the strongest model that still has quota, plain chat goes to the small models; a model whose quota is used up is put aside until it is free, and a weaker model that stood in during a rate limit no longer stays in charge)
+- IMPROVED (thinking: three levels instead of two. Small talk thinks little, an ordinary question thinks a little, a hard one (analysis, comparison, troubleshooting, code, calculation) thinks properly and gets room for a full answer)
+- NEW (an answer that is cut off by the length limit is continued instead of stopping in the middle of a sentence)
+- NEW (calculations: Gemini can run code for questions like compound interest, averages, probability and date sums, so the result is exact)
+- NEW (the AI keeps what you ask it to remember: say "remember that I am a teacher in Lagos". Private chats only, secrets like passwords are refused, you can see, delete or switch it off with the aimemory command)
+- NEW (long conversations: what falls out of the saved messages is squeezed into a short summary that the AI keeps using, instead of being forgotten)
+- NEW (phones and devices: a comparison or a question about a recent phone is researched (specs and reviews), and a follow-up such as "what about the camera?" keeps the same two phones)
+- IMPROVED (the AI's guiding principles were rewritten around how to think: find the real goal, use the whole conversation, check the question for false assumptions, separate what is known from what is guessed)
+- NEW (tools/ai-audit.js: tests every configured model on your server and says what to change; tools/ai-benchmark.js: 45 questions in 15 categories with automatic checks, before and after comparison, optional judge)
+
 TurboFex v2.5.9 - The AI keeps working when its services are busy, and stays within its evidence
 CHANGED IN 2.5.9
 - NEW (basic questions need no AI service at all: the time, the date, the year and plain sums are answered by the bot itself, instantly and correctly)
