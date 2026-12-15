@@ -1,3 +1,23 @@
+TurboFex v2.6.3 - Alerts, away hours, voice to text and more
+CHANGED IN 2.6.3
+- NEW (alerts: the bot messages you when it keeps reconnecting, downloads keep failing, errors pile up or disk space is low; on by default, turn off with alerts off)
+- NEW (digest: a daily or weekly summary of the bot sent to you: digest daily 20:00 / digest weekly mon 20:00 / digest off / digest now)
+- NEW (awayhours: an automatic reply to private messages during hours you choose: awayhours 22:00-08:00 message)
+- NEW (contactrule: your own greeting, away text or silence for one contact)
+- NEW (transcribe: turns a voice note into text; transcribe auto on makes it automatic for voice notes sent to you)
+- NEW (webpdf: makes a text-only PDF of a web page)
+- NEW (exportsettings and importsettings: move all your settings to another number or host in one file)
+- IMPROVED (ocr: when the text reader finds nothing, the AI reads the picture instead, so it works for more languages)
+- IMPROVED (heavy commands: when the bot is busy they now wait in line and start in turn instead of being refused)
+- IMPROVED (translations: the new commands have names and descriptions in French, Spanish, Portuguese, Arabic and Indonesian)
+
+TurboFex v2.6.2 - Emoji and wording put back
+CHANGED IN 2.6.2
+- FIXED (replies: the emoji, exclamation marks and wording that v2.6.1 removed are back, exactly as in v2.6.0)
+- KEPT (password: sent in a code block so WhatsApp cannot turn * or _ into bold or italics)
+- KEPT (push check: the tests that read the bot's source text now read the real text of hidden files, so the push check can pass; no bot code changed)
+- KEPT (README: header block and pairing site links)
+
 TurboFex v2.6.1 - Plain, consistent replies and a password fix
 CHANGED IN 2.6.1
 - IMPROVED (replies: removed leftover decoration the plain style missed: party and face emoji, exclamation marks and filler in game results, level-up, welcome, ping, coin, dice, wheel, love meter, slots, rock paper scissors, age, countdown and similar replies)
@@ -5,6 +25,7 @@ CHANGED IN 2.6.1
 - IMPROVED (member-visible text: a missing sticker tool no longer names internal packages)
 - FIXED (password: the password is sent in a code block, so WhatsApp can no longer turn characters such as * or _ into bold or italics)
 - FIXED (README: broken header block)
+- FIXED (push check: the tests that read the bot's source text could not pass against hidden code, so the push stopped; they now read the real text of hidden files. No bot code changed)
 - NOTE (translations: the changed lines were updated in French, Spanish, Portuguese, Arabic and Indonesian)
 
 TurboFex v2.6.0 - A smarter AI: better models, deeper thinking, memory, and a way to measure it

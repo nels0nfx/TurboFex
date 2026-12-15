@@ -1,4 +1,5 @@
 // v2.0.7: languages, everyday commands (part 1).
+require('./_unpack');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -41,8 +42,8 @@ test('the English texts are still written like that in the bot', () => {
 });
 
 test('everyday command replies are translated', () => {
-  assert.strictEqual(i18n.translate('*Heads.*', 'fr'), '*Pile.*');
-  assert.strictEqual(i18n.translate('*Heads.*', 'es'), '*Cara.*');
-  assert.strictEqual(i18n.translate('*Heads.*', 'en'), '*Heads.*');
+  assert.strictEqual(i18n.translate('🪙 *Heads!*', 'fr'), '🪙 *Pile !*');
+  assert.strictEqual(i18n.translate('🪙 *Heads!*', 'es'), '🪙 *¡Cara!*');
+  assert.strictEqual(i18n.translate('🪙 *Heads!*', 'en'), '🪙 *Heads!*');
   assert.ok(i18n.translate('▸ Turn off: `{}afk off`', 'pt').includes('`{}afk off`'));
 });

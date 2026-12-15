@@ -1,4 +1,5 @@
 // v1.9.7: languages, the rest of the group commands (statuses, online list, new members, birthdays, rank, rules, stats and more).
+require('./_unpack');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');

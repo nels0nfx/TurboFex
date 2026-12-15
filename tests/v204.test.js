@@ -1,4 +1,5 @@
 // v2.0.4: languages, automation, status and watch commands.
+require('./_unpack');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');

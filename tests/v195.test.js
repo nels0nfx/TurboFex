@@ -1,4 +1,5 @@
 // v1.9.5: languages (English, French, Spanish, Portuguese, Arabic, Indonesian), phase 1: menu, help and the common messages.
+require('./_unpack');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');

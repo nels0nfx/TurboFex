@@ -1,4 +1,5 @@
 // v1.9.6: languages, phase 2: group management and protection messages.
+require('./_unpack');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');

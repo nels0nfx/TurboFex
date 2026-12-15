@@ -369,6 +369,7 @@ async function startWhatsApp() {
       }
       try { store.newHost(); } catch (err) { /* only marks when this bot was first started */ }
       scheduler.start(sock);
+      try { require('./alerts').attach(sock); require('../core/ownerwatch').report('reconnect'); } catch (err) { /* alerts never stop the bot */ } // a connection that opens again and again is reported
       Promise.resolve()
         .then(() => require('../core/plugins').start(sock))
         .catch((err) => console.error('Plugins could not start:', err.message));
@@ -446,6 +447,7 @@ async function startWhatsApp() {
       try { require('../core/dashlink').stop(); } catch (err) { /* never matters */ }
       updatewatch.stop();
       scheduler.stop();
+      try { require('./alerts').detach(); } catch (err) { /* not important */ }
       try {
         require('../core/plugins').stop();
       } catch (err) {

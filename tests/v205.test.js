@@ -1,4 +1,5 @@
 // v2.0.5: languages, schedule, ignore, privacy and owner tools.
+require('./_unpack');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');

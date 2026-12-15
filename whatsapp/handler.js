@@ -248,7 +248,7 @@ async function handleMessageInner(sock, msg) {
     const who = whoJid(msg, sock);
     const got = who ? levels.award(jid, who) : null;
     if (got && got.up) {
-      sock.sendMessage(jid, { text: plainStyle.out(`*Level up.*\n@${num(who)} reached *level ${got.level}*`), mentions: [who] }, { quoted: msg }).catch(() => {});
+      sock.sendMessage(jid, { text: plainStyle.out(`🎉 *Level up!*\n@${num(who)} reached *level ${got.level}*`), mentions: [who] }, { quoted: msg }).catch(() => {});
     }
   }
 
@@ -401,7 +401,10 @@ async function handleMessageInner(sock, msg) {
 
     // 1) can the server really handle this command right now? (tools, memory, load, parallel jobs)
     const who = isOwner ? null : r.sIds[0] || jid;
-    const gate = store.getGuard() ? await capacity.enter(cmd, who) : { ok: true, release() {} };
+    const gate = !store.getGuard() ? { ok: true, release() {} }
+      : cmd.slow && !synthetic
+        ? await capacity.enterQueued(cmd, who, { onQueued: (n) => rawReply(`⏳ *Waiting for my turn.*\n▸ *Place in line:* ${n}\n_I will start as soon as the running job is done._`) }) // slow commands wait in line
+        : await capacity.enter(cmd, who);
     if (!gate.ok) {
       console.log(`🛡️ Blocked "${cmd.name}": ${gate.why} - ${gate.detail}`);
       await rawReply(capacity.refusal(gate, isOwner)).catch(() => {});

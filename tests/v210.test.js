@@ -1,4 +1,5 @@
 // v2.1.0: languages, everyday commands (part 3).
+require('./_unpack');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -41,8 +42,8 @@ test('the English texts are still written like that in the bot', () => {
 });
 
 test('everyday command replies (part 3) are translated', () => {
-  assert.strictEqual(i18n.translate('Jackpot.', 'fr'), 'Jackpot.');
-  assert.strictEqual(i18n.translate('Jackpot.', 'es'), 'Jackpot.');
-  assert.strictEqual(i18n.translate('Jackpot.', 'en'), 'Jackpot.');
+  assert.strictEqual(i18n.translate('🎉 JACKPOT!', 'fr'), '🎉 JACKPOT !');
+  assert.strictEqual(i18n.translate('🎉 JACKPOT!', 'es'), '🎉 ¡JACKPOT!');
+  assert.strictEqual(i18n.translate('🎉 JACKPOT!', 'en'), '🎉 JACKPOT!');
   assert.ok(i18n.translate('▸ `{}settings` shows them.', 'pt').includes('`{}settings`'));
 });
