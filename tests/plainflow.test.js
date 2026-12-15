@@ -45,6 +45,9 @@ test('v2.3.8: a command reply through the handler is plain, and "style classic" 
   assert.match(plainOut, /Message style/);
   assert.ok(!/▸/.test(plainOut), 'no bullet');
   assert.ok(!/^\s*\p{Extended_Pictographic}/mu.test(plainOut), 'no emoji in front of a line');
+  const premium = await full(dm, `${P()}style premium`);
+  assert.match(premium, /premium/);
+  assert.strictEqual(store.getStyle(), 'premium');
   const set = await full(dm, `${P()}style classic`);
   assert.match(set, /classic/);
   assert.strictEqual(store.getStyle(), 'classic');
@@ -59,4 +62,35 @@ test('v2.3.8: the bot\'s system replies are plain too (a usage hint, an error)',
   assert.ok(out.length > 0);
   assert.ok(!/▸/.test(out));
   assert.ok(!/^\s*(⚠️|❌|✅)/m.test(out), out);
+});
+
+
+test('v2.6.4: plain, premium and classic are selectable; plain is the fallback default', () => {
+  const style = require('../whatsapp/plain');
+  store.setStyle('plain');
+  assert.strictEqual(store.getStyle(), 'plain');
+  assert.strictEqual(style.out('🎵 *Song title*\n▸ *Artist:* Nelson'), '*Song title*\n*Artist:* Nelson');
+  store.setStyle('premium');
+  assert.strictEqual(store.getStyle(), 'premium');
+  const premium = style.out('🎵 *Download complete*\n*File name:* Video.mp4\nUse `.dl`\n```\n*Keep this exact*\n```');
+  assert.match(premium, /ᴅᴏᴡɴʟᴏᴀᴅ ᴄᴏᴍᴘʟᴇᴛᴇ/);
+  assert.match(premium, /ꜰɪʟᴇ ɴᴀᴍᴇ/);
+  assert.match(premium, /```\n\*Keep this exact\*\n```/);
+  assert.match(premium, /Use `\.dl`/);
+  store.setStyle('classic');
+  assert.strictEqual(style.out('🎵 *Song title*\n▸ *Artist:* Nelson'), '🎵 *Song title*\n▸ *Artist:* Nelson');
+  store.setStyle('unknown');
+  assert.strictEqual(store.getStyle(), 'plain');
+});
+
+test('v2.6.4: AI and generated text are protected from automatic full-response rewriting', () => {
+  const fmt = require('../whatsapp/format');
+  assert.strictEqual(fmt.mode({ name: 'ai' }), 'system');
+  assert.strictEqual(fmt.mode({ name: 'summarize' }), 'system');
+  assert.strictEqual(fmt.mode({ name: 'grammar' }), 'system');
+  assert.strictEqual(fmt.isSystem('You can solve this by checking the settings.'), false);
+  assert.strictEqual(fmt.isSystem('I recommend trying again later.'), false);
+  assert.strictEqual(fmt.isSystem('Please note that the result may vary.'), false);
+  assert.strictEqual(fmt.isSystem('No, that is not correct.'), false);
+  assert.strictEqual(fmt.format('You can solve this by checking the settings.', () => false, '.', 'system'), 'You can solve this by checking the settings.');
 });

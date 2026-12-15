@@ -1,3 +1,10 @@
+TurboFex v2.6.4 - Professional response styles
+CHANGED IN 2.6.4
+- NEW (message styles: plain is the default; premium adds selective small-caps headings and labels; classic preserves the original decorated look)
+- IMPROVED (response formatting: centralized style dispatch for command replies, with code blocks, AI-generated answers, summaries, grammar corrections and user-provided content protected from broad rewriting)
+- IMPROVED (style command: .style now displays and switches between plain, premium and classic)
+- FIXED (documentation: response-formatting rules now match the selectable styles instead of requiring the old decorated format for every reply)
+
 TurboFex v2.6.3 - Alerts, away hours, voice to text and more
 CHANGED IN 2.6.3
 - NEW (alerts: the bot messages you when it keeps reconnecting, downloads keep failing, errors pile up or disk space is low; on by default, turn off with alerts off)

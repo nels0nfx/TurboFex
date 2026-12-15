@@ -46,3 +46,12 @@ Things to know:
 - `importsettings` keeps the target's own API keys, saves a `settings-before-import-*.json` backup, and needs a restart to apply fully.
 - Voice-to-text: max 120 s, 20 per hour, others' notes go to the owner chat only.
 - Still open: a hard-coded key in `commands/medianew.js` (rotate it, then use `TENOR_KEY`).
+
+
+## v2.6.4 response-style update
+- Added three selectable bot-authored message styles: `plain` (default), `premium`, and `classic`.
+- `plain` removes decorative title emoji, `▸` bullets and divider lines while retaining WhatsApp emphasis and monospace command formatting.
+- `premium` keeps the decorated layout and selectively applies small-caps to bold headings and short labels; fenced code blocks are excluded.
+- `classic` preserves the previous output. Unknown or absent saved values safely resolve to `plain`.
+- AI answers, summaries and grammar corrections are treated as content; automatic full-response rewriting is restricted to bot-authored prompts and system messages.
+- See `tests/plainflow.test.js` for style selection, rendering and content-protection checks.
