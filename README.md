@@ -18,14 +18,7 @@
 
 TurboFex protects groups from spam and links, welcomes new members, answers questions, makes stickers, plays games, and more.
 
-### Message appearance
-
-The owner can choose the bot reply style with `.style`:
-- `.style plain` — clean professional formatting (default).
-- `.style premium` — selective small-caps headings and labels.
-- `.style classic` — the original decorated appearance.
-
-<!-- counts: 314 commands, 13 categories -->
+<!-- counts: 316 commands, 13 categories -->
 Members can use **312 commands in 13 categories** (the bot owner has even more, such as settings and diagnostics). Send `.menu` to see them all.
 
 > ⚠️ **Please read:** WhatsApp does not officially allow bots, and a number used for a bot can be banned.

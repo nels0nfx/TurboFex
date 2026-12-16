@@ -1,9 +1,16 @@
-TurboFex v2.6.4 - Professional response styles
+TurboFex v2.6.4 - Quick replies, invoices, follow-ups and more
 CHANGED IN 2.6.4
-- NEW (message styles: plain is the default; premium adds selective small-caps headings and labels; classic preserves the original decorated look)
-- IMPROVED (response formatting: centralized style dispatch for command replies, with code blocks, AI-generated answers, summaries, grammar corrections and user-provided content protected from broad rewriting)
-- IMPROVED (style command: .style now displays and switches between plain, premium and classic)
-- FIXED (documentation: response-formatting rules now match the selectable styles instead of requiring the old decorated format for every reply)
+- NEW (snip: saved quick replies you send with one short command)
+- NEW (invoice: a numbered PDF invoice for a customer, with your business name and currency)
+- NEW (followup: the bot reminds you after a number of days to follow up with a contact, and says if they wrote back)
+- NEW (linkcheck: points out scam warning signs in a link before you open it)
+- NEW (pricealert: a message when a coin passes a price you set)
+- NEW (cleanup: removes old temporary files, by hand or once a day)
+- NEW (msgsearch: search old message texts; off until you turn it on)
+- NEW (autobackup: your settings files sent to you every week)
+- NEW (dlmany: up to 5 links downloaded one after another)
+- FIXED (replies: an example with a multiplication sign, such as calc 12*(3+4), is now formatted like every other example)
+- IMPROVED (translations: the new commands have names and descriptions in French, Spanish, Portuguese, Arabic and Indonesian)
 
 TurboFex v2.6.3 - Alerts, away hours, voice to text and more
 CHANGED IN 2.6.3
