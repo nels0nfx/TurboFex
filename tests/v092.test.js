@@ -32,27 +32,32 @@ async function say(who, text) {
 }
 const allCommands = () => [].concat(...fs.readdirSync(path.join(ROOT, 'commands')).filter((f) => f.endsWith('.js')).map((f) => require(`../commands/${f}`)));
 
-test('restricted commands: a member who is not allowed gets NO answer at all (admin, owner and main-owner commands)', async () => {
+test('restricted commands (public bot): a member who is not allowed gets one short line (admin, owner and main-owner commands)', async () => {
   store.setMode('public');
   for (const text of ['.kick @27822222222', '.tagall hello', '.antilink off', '.status', '.restart', '.update now', '.god', '.addsudo 27822222222', '.broadcast hi']) {
     const out = await say(MEMBER, text);
-    assert.deepStrictEqual(out, [], `${text} stays silent for a member`);
+    if (text === '.god') { assert.deepStrictEqual(out, [], 'an unknown command stays silent'); continue; }
+    assert.ok(out.length === 1 && /^(Bot owner only\.|Group admins only\.)$/.test(out[0]), `${text} gets one short line for a member: ${out}`);
   }
 });
 
-test('restricted commands: asking many times never produces a "slow down" or any other answer', async () => {
+test('restricted commands: asking many times gives the short line once, never "slow down"', async () => {
   store.setMode('public');
   let total = 0;
-  for (let i = 0; i < 40; i += 1) total += (await say(MEMBER, '.status')).length;
-  assert.strictEqual(total, 0);
+  for (let i = 0; i < 40; i += 1) {
+    const o = await say(MEMBER, '.status');
+    assert.ok(!o.some((t) => /Slow down/.test(t)));
+    total += o.length;
+  }
+  assert.ok(total <= 1, `told at most once a minute, got ${total}`);
 });
 
-test('restricted commands: a command that is only for a group (not private) stays silent for people who may not use it', async () => {
+test('restricted commands: a member who may not use a group command is told once, in private too', async () => {
   store.setMode('public');
   sent.length = 0;
   await handler.handleMessage(sock, { key: { remoteJid: MEMBER, id: `Q${++n}`, fromMe: false }, message: { conversation: '.kick @27822222222' }, messageTimestamp: Math.floor(Date.now() / 1000) });
   await settle();
-  assert.deepStrictEqual(texts(), []);
+  assert.deepStrictEqual(texts(), ['Group admins only.']);
 });
 
 test('restricted commands: the people who ARE allowed still get a normal answer', async () => {
@@ -123,10 +128,10 @@ test('errors: members get a simple message, the owner gets the reason, nobody ge
   cmd.run = async () => { throw new Error('boom at /home/container/core/secret.js:12'); };
   try {
     const member = (await say(MEMBER, '.coin')).join('\n');
-    assert.match(member, /Something went wrong/);
+    assert.match(member, /\*\.coin failed\*/); assert.match(member, /\*Fix:\*/);
     assert.ok(!/boom|\/home|secret\.js|\n\s+at /.test(member), 'nothing internal for members');
     const owner = (await say(OWNER, '.coin')).join('\n');
-    assert.match(owner, /Reason: boom/);
+    assert.match(owner, /\*Reason:\* boom/);
     assert.ok(!/\n\s+at /.test(owner), 'no stack trace');
   } finally {
     cmd.run = original;

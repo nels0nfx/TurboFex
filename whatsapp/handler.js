@@ -90,6 +90,9 @@ try {
 } catch (err) {
   console.error('Plugins could not be prepared:', err.message);
 }
+const access = require('../core/access');
+const errortext = require('../core/errortext');
+const deniedTold = new Map(); // chat|person|command -> when that person was last told they may not use it
 const maintenanceTold = new Map(); // chat -> when it was last told about the maintenance
 const cmdnames = require('../core/cmdnames');
 const isKnownCommand = (word, jid) => !!cmdnames.lookup(word, cmdnames.langOf(jid), commands);
@@ -348,11 +351,18 @@ async function handleMessageInner(sock, msg) {
   // (Commands marked "everyone" - rank, top, rules, birthday... - are meant for members, so they work in private mode too.)
   if (store.getMode() === 'private' && !isOwner && !cmd.everyone) return;
 
-  // Restricted commands: anybody who is not allowed to use one gets NO answer at all (no warning, no explanation).
+  // Restricted commands (core/access.js): in a PUBLIC bot the person gets one short line ("Group admins only." / "Bot owner only.");
+  // in a private bot (mode private, handled above) strangers get no answer at all. The same person is told at most once a minute.
   // This check comes first, so nothing else (rate limit, "turned off", maintenance, group-only) can answer them either.
-  if (cmd.realOwnerOnly && !isRealOwner) return;
-  if (cmd.ownerOnly && !isOwner) return;
-  if (cmd.adminOnly && !(isAdmin || isOwner)) return;
+  const denied = access.denial(cmd, { isOwner, isAdmin, isRealOwner, isGroup });
+  if (denied) {
+    const who = r.sIds[0] || jid;
+    const k = `${jid}|${who}|${cmd.name}`;
+    if (synthetic || Date.now() - (deniedTold.get(k) || 0) < 60000) return;
+    deniedTold.set(k, Date.now());
+    if (deniedTold.size > 2000) deniedTold.clear();
+    return rawReply(denied);
+  }
 
   // Commands an admin switched off in this group (disable), and maintenance mode: only the owner uses the bot
   if (!isOwner && isGroup && store.getGroup(jid).disabled.includes(cmd.name)) return rawReply(`⛔ *The command ${cmd.name} is turned off in this group.*`);
@@ -377,9 +387,10 @@ async function handleMessageInner(sock, msg) {
     }
   }
 
-  if (cmd.groupOnly && !isGroup) return rawReply('⚠️ This command only works in groups. Add me to a group and try it there.');
+  const wrongPlace = access.scopeDenial(cmd, { isGroup });
+  if (wrongPlace) return rawReply(wrongPlace);
   if (cmd.botAdminRequired && !isBotAdmin) {
-    return rawReply(isAdmin || isOwner ? '⚠️ I need to be a group admin to do that. Please make me an admin, then try again.' : '⚠️ I cannot do that right now. Please ask a group admin to make me an admin first.');
+    return rawReply(isAdmin || isOwner ? 'I need admin rights in this group. Make me an admin, then try again.' : 'I need admin rights in this group. Ask a group admin to make me one.');
   }
 
   const tStart = Date.now();
@@ -403,7 +414,7 @@ async function handleMessageInner(sock, msg) {
     const who = isOwner ? null : r.sIds[0] || jid;
     const gate = !store.getGuard() ? { ok: true, release() {} }
       : cmd.slow && !synthetic
-        ? await capacity.enterQueued(cmd, who, { onQueued: (n) => rawReply(`⏳ *Waiting for my turn.*\n▸ *Place in line:* ${n}\n_I will start as soon as the running job is done._`) }) // slow commands wait in line
+        ? await capacity.enterQueued(cmd, who, { onQueued: (n) => rawReply(`⏳ *Busy.* You are number ${n} in line.`) }) // slow commands wait in line
         : await capacity.enter(cmd, who);
     if (!gate.ok) {
       console.log(`🛡️ Blocked "${cmd.name}": ${gate.why} - ${gate.detail}`);
@@ -477,20 +488,14 @@ async function handleMessageInner(sock, msg) {
       outcome = 'fail';
       stats.error(cmd.name, err?.message || err);
       console.error(`Error in command ${cmd.name}:`, err);
-      // only the owner sees the reason (it is technical); everybody else gets a simple message
+      // the owner sees the error code and the cleaned reason; everybody else sees the plain cause and the next step (core/errortext.js)
       const kind = resilience.classify(err);
       context.markFailed(jid, meKey);
       const rest5 = resilience.fail(cmd.name, kind, err?.message || err);
       if (rest5.opened) { // the same failure over and over: the command rests, and the owner is told once
-        Promise.resolve(sock.sendMessage(ownerInfo.ownerChat(sock), { text: `⏸️ *${cmd.name} is resting for ${rest5.minutes} minutes.*\n▸ _It failed several times in a row._\n▸ *Last reason:* ${rest5.why}\n▸ _It starts again by itself. You can still use it yourself._` })).catch(() => {});
+        Promise.resolve(sock.sendMessage(ownerInfo.ownerChat(sock), { text: `⏸️ *${cmd.name} is resting for ${rest5.minutes} minutes.*\n▸ _It failed several times in a row._\n▸ *Last reason:* ${errortext.sanitize(rest5.why)}\n▸ _It starts again by itself. You can still use it yourself._` })).catch(() => {});
       }
-      if (kind === 'temporary') {
-        const why = isOwner ? `\nReason: ${String(err?.message || err).slice(0, 150)}` : '\nPlease try again in a minute.';
-        await rawReply(`⏳ That service is not answering right now.${why}`).catch(() => {});
-      } else {
-        const detail = isOwner ? `\nReason: ${String(err?.message || err).slice(0, 150)}` : '\nPlease try again in a moment.';
-        await rawReply(`❌ Something went wrong running that command.${detail}`).catch(() => {});
-      }
+      await rawReply(errortext.failure(cmd.name, err, { isOwner, prefix })).catch(() => {});
     } finally {
       gate.release();
       if (pending.size) await withTimeout(Promise.allSettled([...pending]), 8000, 'the answer is still being sent').catch(() => {}); // the ✅ comes after the answer

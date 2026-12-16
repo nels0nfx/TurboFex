@@ -27,7 +27,7 @@ test('private mode (the default): a stranger gets no reply at all, the owner doe
   assert.strictEqual(sent.length, 0);
   await handler.handleMessage(sock, msg(OWNER, '.menu'));
   await settle();
-  assert.ok(texts()[0].includes('ᴘɪɴɢ') && !texts()[0].includes('.ping'));
+  assert.ok(texts()[0].includes('ping') && !texts()[0].includes('.ping'));
 });
 test('the menu lists categories alphabetically, and there are no emojis anywhere in it', async () => {
   const menu = texts()[0];

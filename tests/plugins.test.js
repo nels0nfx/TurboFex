@@ -219,7 +219,7 @@ test('v1.6.6: there is no PLUGINS category; plugin commands sit in normal catego
   assert.strictEqual(twice.flatMap((x) => x.cmds).filter((c) => c.name === 'lockgroup').length, 1);
   const menu = require('../commands/menu'); const out = [];
   const run = (args) => menu.run({ reply: async (t) => { out.push(t); }, commandList: list, prefix: '.', args, isOwner: false, isAdmin: false, sock: { user: {} }, jid: 'x' });
-  await run([]); assert.match(out[0], /ʟᴏᴄᴋɢʀᴏᴜᴘ 〔P〕/); assert.ok(!/ᴘɪɴɢ 〔P〕/.test(out[0])); assert.match(out[0], /〔P〕 {2}a command that comes from a plugin/);
+  await run([]); assert.match(out[0], /lockgroup 〔P〕/); assert.ok(!/ping 〔P〕/.test(out[0])); assert.match(out[0], /〔P〕 {2}a command that comes from a plugin/);
   await run(['group']); assert.match(out[1], /\*lockgroup\* 〔P〕/);
   await run(['plugins']); assert.match(out[2], /PLUGIN COMMANDS/); assert.ok(!/ping/.test(out[2]));
   await run(['lockgroup']); assert.match(out[3], /LOCKGROUP\* 〔P〕|LOCKGROUP.*〔P〕/);

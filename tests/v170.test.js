@@ -44,10 +44,10 @@ test('a mistyped command: the owner is asked, answers yes without a prefix, and 
   await say(OWNER, '.mneu');
   const q = texts().find((t) => t.includes('Did you mean'));
   assert.ok(q && q.includes('.menu') && /yes/.test(q) && /no/.test(q), q);
-  assert.ok(!texts().some((t) => t.includes('ᴘɪɴɢ')), 'nothing ran before the answer');
+  assert.ok(!texts().some((t) => t.includes('ping')), 'nothing ran before the answer');
   sent.length = 0;
   await say(OWNER, 'yes');
-  assert.ok(texts().some((t) => t.includes('ᴘɪɴɢ')), 'the menu ran after yes');
+  assert.ok(texts().some((t) => t.includes('ping')), 'the menu ran after yes');
 });
 
 test('answering no cancels, and a yes with nothing waiting is just chat', async () => {
@@ -145,11 +145,11 @@ test('a lookup that fails for a temporary reason is tried once more, quietly; a 
     calls = 0; sent.length = 0;
     cmd.run = async () => { calls++; throw new Error('Cannot read properties of undefined'); };
     await say(OWNER, '.weather lagos');
-    assert.strictEqual(calls, 1); assert.ok(texts().some((x) => /Something went wrong/.test(x)));
+    assert.strictEqual(calls, 1); assert.ok(texts().some((x) => /failed/.test(x)));
     calls = 0; sent.length = 0;
     cmd.run = async () => { calls++; throw new Error('connect ETIMEDOUT'); };
     await say(OWNER, '.weather lagos');
-    assert.strictEqual(calls, 2); assert.ok(texts().some((x) => /not answering/.test(x)), 'a calm message for a temporary problem');
+    assert.strictEqual(calls, 2); assert.ok(texts().some((x) => /not answering|too long to answer/.test(x)), 'a calm message for a temporary problem');
   } finally { cmd.run = real; resilience.configure({ retryMs: 1200 }); }
 });
 

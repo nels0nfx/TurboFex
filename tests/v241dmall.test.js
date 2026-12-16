@@ -32,8 +32,10 @@ const texts = (list) => list.map((x) => x.c.text || '').join(' | ');
 test('a member cannot use dmall, in public mode too', async () => {
   store.setMode('public');
   const out = await say('.dmall hello everyone', M1);
-  assert.equal(out.length, 0, 'no answer and nothing sent');
-  assert.equal((await say('.dmall confirm', M1)).length, 0);
+  assert.equal(out.length, 1, 'one short line and nothing sent');
+  assert.match(out[0].c.text, /only\.$/);
+  assert.equal(out.filter((x) => !/only\.$/.test(x.c.text || '')).length, 0, 'no message to members');
+  assert.equal((await say('.dmall confirm', M1)).filter((x) => !/only\.$/.test(x.c.text || '')).length, 0);
 });
 
 test('an admin previews, confirms, and every other member gets the message once', async () => {

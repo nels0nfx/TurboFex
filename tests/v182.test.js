@@ -194,7 +194,7 @@ test('v1.8.5 settings: "settings group" shows the group, and only inside a group
   assert.match(grp, /Anti-link: \*DELETE\*/);
   assert.match(grp, /Welcome message: \*OFF\*/);
   assert.match((await say(dm(OWNER, `${P()}settings group`))).join('\n'), /only works inside a group/);
-  assert.deepStrictEqual(await say(dm(MEMBER, `${P()}settings`)), []);
+  assert.deepStrictEqual(await say(dm(MEMBER, `${P()}settings`)), ['Bot owner only.']);
 });
 
 // ------------------------------------------------------------------ reset settings: countdown, undo

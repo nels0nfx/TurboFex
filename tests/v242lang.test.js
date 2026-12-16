@@ -153,8 +153,8 @@ test('the language owner command reports the gaps', async () => {
 test('the menu shows the command names of the active language, in the full menu, in a category and for one command', async () => {
   store.setAuto('language', 'fr');
   let out = (await say(dm, P() + 'menu')).join('\n');
-  assert.ok(out.includes('ʙʟᴀɢᴜᴇ'), 'blague is in the French menu');
-  assert.ok(!out.includes('ᴊᴏᴋᴇ'), 'joke is not');
+  assert.ok(out.includes('blague'), 'blague is in the French menu');
+  assert.ok(!/│ \S+ joke\n/.test(out), 'joke is not');
   out = (await say(dm, P() + 'menu jeux')).join('\n');
   assert.ok(out.includes('*drapeaux*') && !out.includes('*flags*'));
   assert.ok(out.includes('(drapeaux 5'), 'the usage example in a description uses the local name');

@@ -1,3 +1,18 @@
+TurboFex v2.6.6 - Short replies, exact errors, clear permissions
+CHANGED IN 2.6.6
+- IMPROVED (errors: a failed command now says which command failed, the error code, the reason and the fix; the owner sees the code and the cleaned reason, members see the plain cause and a next step; keys, tokens, server paths and stack lines are always hidden)
+- IMPROVED (update and restart: short and factual, with no promise to write back; the "Update complete" note after the restart is unchanged)
+- IMPROVED (permissions: one definition of who may use a command and where; in a public bot a member who uses an admin or owner command gets one short line, "Group admins only." or "Bot owner only.", at most once a minute; a private bot still stays silent for strangers)
+- NEW (commands can be marked private-chat-only; a group-only command in a private chat says "Groups only.")
+- IMPROVED (AI chat: brief answers, WhatsApp formatting only, no filler, no invented results and no promises to message later; described as a general-purpose bot for private chats and groups)
+- IMPROVED (menu: the small-capital font is used only in the classic style, with style classic)
+- IMPROVED (translations: the new texts are in French, Spanish, Portuguese, Arabic and Indonesian)
+
+TurboFex v2.6.5 - Lighter message search log
+CHANGED IN 2.6.5
+- IMPROVED (msgsearch: the saved message texts are written to disk at most every 30 seconds instead of about every second, so a busy bot writes far less)
+- CHECKED (speed: handling a message takes about 0.05 to 1 ms and memory stays flat over 30000 messages, so nothing else needed changing)
+
 TurboFex v2.6.4 - Quick replies, invoices, follow-ups and more
 CHANGED IN 2.6.4
 - NEW (snip: saved quick replies you send with one short command)

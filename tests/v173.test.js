@@ -45,7 +45,7 @@ test('v1.7.3: a command that hangs frees its slot when its time is up', async ()
   assert.strictEqual(capacity.snapshot().active.medium, 1, 'while it runs it holds one slot');
   await run;
   assert.strictEqual(capacity.snapshot().active.medium, 0, 'the slot is free again after the time limit');
-  assert.ok(sent.some((c) => c.text && /not answering|went wrong/.test(c.text)), 'the person is told it failed');
+  assert.ok(sent.some((c) => c.text && /not answering|went wrong|failed/.test(c.text)), 'the person is told it failed');
 });
 
 // ---- 3. repeated crashes restart the bot
