@@ -1,3 +1,11 @@
+TurboFex v2.7.0 - Wording corrected for the deployer-owner model
+CHANGED IN 2.7.0
+- IMPROVED (README, package and app descriptions: the bot is described as a multi-purpose Baileys bot that each person deploys and owns; group management is one feature among many)
+- IMPROVED (README permissions: two levels only, the owner and everyone else in public mode; the "Group admins" row is removed; counts now show the 238 commands everybody can use)
+- IMPROVED (menu: one-command help and the role line no longer mention group admins; management commands are hidden from non-owners in the menu)
+- IMPROVED (AI knowledge: it explains owner-only management and the "Bot owner only." answer correctly)
+- IMPROVED (command texts: filter, stop, endgame, catchup, swearjar, warn and silence messages say owner instead of admin; translated in all 5 languages)
+
 TurboFex v2.6.9 - One clean WhatsApp look for every reply
 CHANGED IN 2.6.9
 - IMPROVED (formatting: every reply in the plain style now has a bold title with one small emoji, bold labels, "-" bullets, numbered steps as "1.", and a blank line between sections; no more "▸" or "•" bullets; menus keep their own look; classic style is unchanged)

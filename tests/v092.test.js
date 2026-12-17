@@ -102,9 +102,13 @@ test('help: a friendly guide for new people, no developer words; menu keeps the 
 
 test('menu: command help says who can use it, and unknown names are explained', async () => {
   store.setMode('public');
-  const one = (await say(MEMBER, '.menu kick')).join('\n');
+  const one = (await say(OWNER, '.menu kick')).join('\n');
   assert.match(one, /KICK/);
-  assert.match(one, /Group admins/);
+  assert.match(one, /Owner/);
+  const open = (await say(MEMBER, '.menu ping')).join('\n');
+  assert.match(open, /PING/);
+  assert.match(open, /Everyone/);
+  assert.match((await say(MEMBER, '.menu kick')).join('\n'), /No command found/, 'a management command is not shown to members');
   const none = (await say(MEMBER, '.menu nonsense')).join('\n');
   assert.match(none, /No command found/);
 });
@@ -152,7 +156,7 @@ test('private mode: strangers still get no answer for anything, help included', 
 test('public README: the numbers match the code and the session ID wording matches the implementation', () => {
   const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
   const cmds = allCommands();
-  const visible = cmds.filter((c) => !(c.ownerOnly || c.realOwnerOnly));
+  const visible = cmds.filter((c) => !(c.ownerOnly || c.realOwnerOnly || c.adminOnly));
   const cats = groupByCategory(cmds, false).length;
   const m = readme.match(/<!--\s*counts:\s*(\d+)\s+commands,\s*(\d+)\s+categories\s*-->/);
   assert.ok(m, 'README carries a counts marker the test can check');

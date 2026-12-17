@@ -1,8 +1,8 @@
 <div align="center">
 
-# ⚡ TurboFex v2.6.9
+# ⚡ TurboFex v2.7.0
 
-**A WhatsApp bot that runs your groups and gives your chats tools, games and fun.**
+**A multi-purpose WhatsApp bot (Baileys) that you deploy yourself: downloads, AI chat, tools, stickers, games, automation and group management.**
 
 [![Join the channel](https://img.shields.io/badge/WhatsApp-Join%20Channel-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://whatsapp.com/channel/0029VbDpuKM8qIzkoQscOE2w)
 [![Support group](https://img.shields.io/badge/Telegram-Support%20Group-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/+7PwU2Vo9czE1NTRk)
@@ -16,10 +16,10 @@
 
 ---
 
-TurboFex protects groups from spam and links, welcomes new members, answers questions, makes stickers, plays games, and more.
+TurboFex is a general-purpose WhatsApp bot. You deploy your own copy and you are its owner. It downloads media, chats with AI, makes stickers, offers tools and games, automates your WhatsApp, and can also manage groups (protection, welcome messages, moderation).
 
-<!-- counts: 316 commands, 13 categories -->
-Members can use **312 commands in 13 categories** (the bot owner has even more, such as settings and diagnostics). Send `.menu` to see them all.
+<!-- counts: 238 commands, 13 categories -->
+When you set the bot to public, everybody who messages it can use **238 commands in 13 categories**. You, the owner, have more: settings, diagnostics and all management commands. Send `.menu` to see them all.
 
 > ⚠️ **Please read:** WhatsApp does not officially allow bots, and a number used for a bot can be banned.
 > Use a **spare number** for the bot, never your main one.
@@ -30,12 +30,12 @@ Members can use **312 commands in 13 categories** (the bot owner has even more, 
 
 | | |
 |---|---|
-| 👥 **Group management** | Welcome and goodbye messages, rules, warnings, kick / promote / demote, open and close the group, tag everyone, polls, giveaways, scheduled messages, birthdays, chat levels (`.rank`, `.top`) |
-| 🛡️ **Protection** | Anti-link, banned words, anti-spam, anti-bot, anti-raid, slow mode, verification questions for new members. All of them are **off until an admin switches them on**. |
 | 🎮 **Games and fun** | Wordle, hangman, trivia, tic-tac-toe, connect four, slots, riddles, quizzes, jokes, truth or dare, and more |
 | 🌐 **Languages** | English, French, Spanish, Portuguese, Arabic and Indonesian. The bot owner picks one with `.language`, or the bot chooses by the country code of its number. The menu, help, group commands and group protection messages are translated; the rest is being added step by step and stays in English until then. |
 | 🧰 **Tools** | Weather, dictionary, Wikipedia, currency, translation, QR codes, calculator, reminders, timers, notes and to-dos |
 | 🎨 **Media** | Stickers, picture editing, audio and video effects, downloads (`.play`, `.dl`, `.tiktok`, `.ig`) and PDFs (`.pdf`). Some of these need extra tools on the computer or host that runs the bot; if one is missing, the bot says the feature is not available. |
+| 👥 **Group management** | Welcome and goodbye messages, rules, warnings, kick / promote / demote, open and close the group, tag everyone, polls, giveaways, scheduled messages, birthdays, chat levels (`.rank`, `.top`) |
+| 🛡️ **Protection** | Anti-link, banned words, anti-spam, anti-bot, anti-raid, slow mode, verification questions for new members. All of them are **off until you, the owner, switch them on**. |
 
 The exact list is always in `.menu` and `.list`.
 
@@ -54,7 +54,7 @@ You need a WhatsApp number for the bot and a place where the bot can keep runnin
    | 🔗 Pairing site | https://turbofex.duckdns.org |
 
 3. **Give the ID to the bot.** Open `session_id.txt` (it is in the main folder of the ZIP), paste the ID after `SESSION_ID=`, save, and **start the bot straight away**.
-4. **Try it.** Add the bot to a group, make it a group admin, and send **`.ping`**, then **`.help`**.
+4. **Try it.** Send **`.ping`** to the bot in a private chat, then **`.help`**. For group features, add the bot to a group and make it a group admin in WhatsApp.
 
 **Good to know about the session ID**
 - It works **once** and **expires after 5 minutes**, so paste it and start right away. If it expired, link again on the site and use the new ID.
@@ -162,18 +162,17 @@ If you leave something out, the bot tells you what is missing and shows an examp
 
 | Who | Can use |
 |---|---|
-| 🙋 **Everyone** | General commands, games and tools (when the bot is in *public* mode) |
-| 🛡️ **Group admins** | Group commands: kick, warn, open, close, welcome and so on. The bot itself must be a group admin to remove people, delete messages or change group settings. |
-| 👑 **The bot owner** | Everything, plus settings and commands for looking after the bot |
+| 👑 **You, the owner** (the person who deployed the bot) | Everything: settings, diagnostics and every management command, including group commands such as kick, warn, open, close and welcome. In a group, the bot itself must be a WhatsApp group admin to remove people, delete messages or change group settings. |
+| 🙋 **Everyone else** (only when the bot is in *public* mode) | The normal commands: downloads, AI, tools, games and fun |
 
-If you are **not allowed** to use a command, the bot simply **does not answer**.
+If someone is **not allowed** to use a command: in public mode the bot answers once a minute with "Bot owner only."; in private mode it does not answer at all.
 
 **Public and private mode**
 
 | Mode | What happens |
 |---|---|
 | 🔒 **Private** (default) | Only the owner can use commands. Group protections, running games and auto-replies still work. A few member commands stay open (`.rank`, `.top`, `.rules`, `.birthday`, `.feedback`, `.roast`). |
-| 🌍 **Public** | Everybody can use the commands they are allowed to. |
+| 🌍 **Public** | Everybody can use the normal commands. Management commands stay with the owner. |
 
 The owner switches with `.mode public` or `.mode private`.
 
@@ -246,8 +245,8 @@ To remove an account, take it out of the list; its folder `accounts/<name>/` is 
 
 ## Good to know 📌
 
-- **Protections are off by default.** Admins switch them on one by one, for example `.antilink delete` or `.welcome on`.
-- **The bot must be an admin** for anything that changes the group.
+- **Protections are off by default.** You switch them on one by one, for example `.antilink delete` or `.welcome on`.
+- **For anything that changes a group, the bot must be a group admin** in WhatsApp.
 - **Link previews:** the bot tries to add a preview card to messages with a link. It depends on the website, so some links will not show one. The owner can turn it off with `.linkpreview off`.
 - **Statuses:** WhatsApp only gives the bot the statuses of people saved as contacts on the bot's phone.
 - **Anti-delete, anti-edit and view-once saving** can only save messages the bot saw before they changed, and should only be used for messages sent to you.

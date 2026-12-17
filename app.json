@@ -1,6 +1,6 @@
 {
   "name": "TurboFex",
-  "description": "TurboFex is a WhatsApp group-management bot: moderation, welcome messages, games, tools and many more commands.",
+  "description": "TurboFex is a multi-purpose WhatsApp bot you deploy yourself: downloads, AI chat, tools, stickers, games, automation and group management.",
   "repository": "https://github.com/nels0nfx/TurboFex",
   "keywords": [
     "whatsapp",

@@ -506,7 +506,7 @@ test('through the handler: the new commands are registered, and chatting is reme
     for (const [cat, name] of [['fun', 'hug'], ['lookup', 'country'], ['tools', 'roman'], ['group', 'listonline']]) {
       assert.ok((await say(MEMBER, `.menu ${cat}`)).includes(name), `${name} is in the ${cat} menu`);
     }
-    assert.match(await say(MEMBER, '.menu kickall'), /confirm/, 'help for one command');
+    assert.match(await say('27800000001@s.whatsapp.net', '.menu kickall'), /confirm/, 'help for one command');
   } finally {
     store.setMode('private');
   }

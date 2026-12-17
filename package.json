@@ -1,7 +1,7 @@
 {
   "name": "turbofex",
-  "version": "2.6.9",
-  "description": "TurboFex - WhatsApp group management bot by Nelson Fx",
+  "version": "2.7.0",
+  "description": "TurboFex - multi-purpose WhatsApp (Baileys) bot by Nelson Fx",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
