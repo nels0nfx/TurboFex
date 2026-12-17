@@ -1,3 +1,18 @@
+TurboFex v2.6.9 - One clean WhatsApp look for every reply
+CHANGED IN 2.6.9
+- IMPROVED (formatting: every reply in the plain style now has a bold title with one small emoji, bold labels, "-" bullets, numbered steps as "1.", and a blank line between sections; no more "▸" or "•" bullets; menus keep their own look; classic style is unchanged)
+- IMPROVED (a line that starts with a command in code marks is shown as a "-" item)
+- IMPROVED (status, server, chatbot, schedule, ytcookies: laid out in short sections instead of dense lines)
+- UNCHANGED (command logic, wording and permissions)
+
+TurboFex v2.6.8 - The last long screens shortened
+CHANGED IN 2.6.8
+- IMPROVED (server: one compact block without the box and small capitals; the protection switch line is shorter)
+- IMPROVED (ytcookies: the guide is three short lines; who, remove and saved messages are one line each)
+- IMPROVED (schedule: the help and the confirmation are short)
+- IMPROVED (settings: shorter footer lines)
+- IMPROVED (wording: the last "admins" mentions in topwarned, delete and rank now say owner, in all languages)
+
 TurboFex v2.6.7 - Owner-only management, shorter messages
 CHANGED IN 2.6.7
 - IMPROVED (permissions: the group-admin level is removed; administrative and management commands are owner only, in public mode too; everybody else can still use the normal commands when the owner sets the bot to public; a member who tries one gets "Bot owner only.")

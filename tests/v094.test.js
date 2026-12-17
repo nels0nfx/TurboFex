@@ -347,7 +347,7 @@ test('chatbot test reports each service (owner command), and setapi knows groq a
       assert.match(out.text, /❌ \*Free service:\*/);
       assert.match(out.text, /The chatbot can answer/);
     });
-    assert.match((await run(bot, '', { isOwner: true })).text, /keys: groq/);
+    assert.match((await run(bot, '', { isOwner: true })).text, /Keys:\* groq/);
   } finally { setKeys({}); }
   assert.ok(store.apiKeyNames().includes('groq') && store.apiKeyNames().includes('pollinations'));
   const setapi = require('../commands/setapi');

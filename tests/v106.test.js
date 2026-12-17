@@ -135,7 +135,7 @@ test('chatbot teach / notes / unteach work for the owner and persist through the
   await go('unteach');
   assert.match(out.pop(), /Usage:/);
   await go('');
-  assert.match(out.pop(), /notes 0/);
+  assert.match(out.pop(), /Notes:\* 0/);
 });
 
 test('the AI really receives the knowledge: ai command (owner, member, group) and help ask', async () => {
