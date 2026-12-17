@@ -50,14 +50,14 @@ test('failure text: the owner gets code, reason and fix; a member gets the cause
 
 test('tiers and scopes come from one place', () => {
   assert.equal(access.tierOf({ ownerOnly: true }), 'owner');
-  assert.equal(access.tierOf({ adminOnly: true }), 'group_admin');
-  assert.equal(access.tierOf({}), 'user');
+  assert.equal(access.tierOf({ adminOnly: true }), 'owner');
+  assert.equal(access.tierOf({}), 'public');
   assert.equal(access.scopeOf({ groupOnly: true }), 'group');
   assert.equal(access.scopeOf({ dmOnly: true }), 'dm');
   assert.equal(access.scopeOf({}), 'any');
-  assert.equal(access.denial({ adminOnly: true }, { isOwner: false, isAdmin: false }), 'Group admins only.');
+  assert.equal(access.denial({ adminOnly: true }, { isOwner: false, isAdmin: true }), 'Bot owner only.');
   assert.equal(access.denial({ ownerOnly: true }, { isOwner: false }), 'Bot owner only.');
-  assert.equal(access.denial({ adminOnly: true }, { isOwner: false, isAdmin: true }), null);
+  assert.equal(access.denial({ adminOnly: true }, { isOwner: true }), null);
   assert.equal(access.scopeDenial({ groupOnly: true }, { isGroup: false }), 'Groups only.');
   assert.equal(access.scopeDenial({ dmOnly: true }, { isGroup: true }), 'Private chat only.');
 });
@@ -65,7 +65,7 @@ test('tiers and scopes come from one place', () => {
 test('public bot: a member who uses an admin or owner command is told once, plainly; a private bot stays silent', async () => {
   store.setMode('public');
   const a = await say(gm(`${P()}kick @27822222222`, MEMBER));
-  assert.deepEqual(a, ['Group admins only.']);
+  assert.deepEqual(a, ['Bot owner only.']);
   assert.deepEqual(await say(gm(`${P()}kick @27822222222`, MEMBER)), [], 'not repeated within a minute');
   const b = await say(gm(`${P()}restart`, MEMBER));
   assert.deepEqual(b, ['Bot owner only.']);

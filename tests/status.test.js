@@ -123,7 +123,7 @@ test('v1.7.2: a like with no answer from WhatsApp is counted as unconfirmed', as
   assert.match(src, /'unconfirmed'/);
   assert.match(src, /'UNCONFIRMED'/);
   const info = require('fs').readFileSync(require('path').join(__dirname, '..', 'commands', 'statuscmds.js'), 'utf8');
-  assert.match(info, /Likes without an answer/);
+  assert.match(info, /Unconfirmed|without an answer|unconfirmed/i);
 });
 test('v1.7.2: react() stops listening for the answer when the send fails', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'whatsapp', 'status.js'), 'utf8');

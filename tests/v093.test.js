@@ -500,8 +500,8 @@ test('through the handler: the new commands are registered, and chatting is reme
     assert.match(await say(MEMBER, '.listonline'), /Ada|\+27833333333|Active in the last/, 'the earlier messages were remembered');
     assert.match(await say(MEMBER, '.love Ada & Tunde'), /Love meter/);
     // an admin-only command stays silent for a plain member
-    assert.strictEqual(await say(MEMBER, '.kickall'), 'Group admins only.');
-    assert.strictEqual(await say(MEMBER, '.kicklist @27822222222'), 'Group admins only.');
+    assert.strictEqual(await say(MEMBER, '.kickall'), 'Bot owner only.');
+    assert.strictEqual(await say(MEMBER, '.kicklist @27822222222'), 'Bot owner only.');
     // the menu lists the new commands
     for (const [cat, name] of [['fun', 'hug'], ['lookup', 'country'], ['tools', 'roman'], ['group', 'listonline']]) {
       assert.ok((await say(MEMBER, `.menu ${cat}`)).includes(name), `${name} is in the ${cat} menu`);

@@ -38,25 +38,25 @@ test('a member cannot use dmall, in public mode too', async () => {
   assert.equal((await say('.dmall confirm', M1)).filter((x) => !/only\.$/.test(x.c.text || '')).length, 0);
 });
 
-test('an admin previews, confirms, and every other member gets the message once', async () => {
+test('the owner previews, confirms, and every other member gets the message once', async () => {
   store.setMode('public');
-  let out = await say('.dmall The meeting moved to 8 pm', ADMIN2);
+  let out = await say('.dmall The meeting moved to 8 pm', OWNER);
   assert.match(texts(out), /private message to 3 members/);
   assert.equal(out.filter((x) => x.j !== G).length, 0, 'nothing is sent before the confirmation');
-  out = await say('.dmall confirm', ADMIN2);
+  out = await say('.dmall confirm', OWNER);
   await new Promise((r) => setTimeout(r, 200));
   const dms = sent.filter((x) => x.j !== G);
-  assert.deepEqual(dms.map((x) => x.j).sort(), [OWNER, M1, M2].sort(), 'everybody except the sender and the bot');
+  assert.deepEqual(dms.map((x) => x.j).sort(), [ADMIN2, M1, M2].sort(), 'everybody except the sender and the bot');
   assert.match(dms[0].c.text, /Test Club[\s\S]*The meeting moved to 8 pm/);
   assert.match(texts(sent), /Done\. 3 sent/);
 });
 
 test('the same message is not sent to the same people again, and a confirm with nothing waiting does nothing', async () => {
-  await say('.dmall The meeting moved to 8 pm', ADMIN2);
-  const out = await say('.dmall confirm', ADMIN2);
+  await say('.dmall The meeting moved to 8 pm', OWNER);
+  const out = await say('.dmall confirm', OWNER);
   assert.match(texts(out), /already received/);
-  assert.match(texts(await say('.dmall confirm', ADMIN2)), /Nothing is waiting/);
-  await say('.dmall Another note', ADMIN2);
-  assert.match(texts(await say('.dmall cancel', ADMIN2)), /Cancelled/);
-  assert.match(texts(await say('.dmall confirm', ADMIN2)), /Nothing is waiting/);
+  assert.match(texts(await say('.dmall confirm', OWNER)), /Nothing is waiting/);
+  await say('.dmall Another note', OWNER);
+  assert.match(texts(await say('.dmall cancel', OWNER)), /Cancelled/);
+  assert.match(texts(await say('.dmall confirm', OWNER)), /Nothing is waiting/);
 });

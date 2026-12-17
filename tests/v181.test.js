@@ -193,10 +193,9 @@ test('v1.8.4 pair: the owner gets the CODE; the session ID goes to the person fr
   const texts = owner();
   const codeMsg = texts.filter((t) => /ABCD-EFGH/.test(t));
   assert.strictEqual(codeMsg.length, 1, 'the code is sent once');
-  assert.match(codeMsg[0], /Link with phone number instead/);
-  assert.match(codeMsg[0], /THEIR OWN WhatsApp, not to you/);
+  assert.match(codeMsg[0], /Link with phone number/);
   assert.ok(texts.some((t) => /entered the code/.test(t)), 'the owner is told when they enter it');
-  assert.ok(texts.some((t) => /is linked/.test(t) && /sent their session ID to their own WhatsApp/.test(t) && /You do not see it/.test(t)));
+  assert.ok(texts.some((t) => /is linked/.test(t) && /session ID went to their own WhatsApp/.test(t) && /you do not see it/.test(t)));
   assert.ok(!texts.some((t) => /TFX-|K7M2/.test(t)), 'the session ID never reaches the owner');
   assert.ok(sent.every((x) => !String(x.j).endsWith('@g.us')), 'only the private chat');
   assert.ok(!site.calls.some((c) => c.pathname.startsWith('/api/session')), 'the bot never uses up the ID');
@@ -208,7 +207,7 @@ test('v1.8.4 pair: linked but the site could not message them: the owner is told
   const a = fakeSite({ steps: [{ state: 'code', code: 'QQQQ-WWWW' }, { state: 'linked', dm: false, sessionId: SECRET_ID }] });
   sent.length = 0;
   assert.strictEqual(await pairflow.begin(sock, '2348125658152', { ...quick, url: 'https://p.example.com', fetchFn: a.fetchFn }), 'linked-no-dm');
-  assert.ok(owner().some((t) => /could not message them their session ID/.test(t) && /Log out/.test(t)));
+  assert.ok(owner().some((t) => /session ID could not be sent/.test(t) && /log out/.test(t)));
   assert.ok(!owner().some((t) => /TFX-/.test(t)));
   // the site never says whether the message went out
   const b = fakeSite({ steps: [{ state: 'linked', dm: null }] });
@@ -222,7 +221,7 @@ test('v1.8.4 pair: a refusal, a failed link, an unreachable site and a lost pair
   sent.length = 0;
   const limited = fakeSite({ start: () => json(429, { error: 'Too many tries. Please wait a few minutes.' }) });
   assert.strictEqual(await pairflow.begin(sock, '2348125658154', { ...quick, url: 'https://p.example.com', fetchFn: limited.fetchFn }), 'refused');
-  assert.ok(owner().some((t) => /Could not start the pairing/.test(t) && /Too many tries/.test(t)));
+  assert.ok(owner().some((t) => /Could not start pairing/.test(t) && /Too many tries/.test(t)));
   // a number the site finds invalid
   sent.length = 0;
   const bad = fakeSite({ start: () => json(400, { error: 'That number is not valid for the selected country.' }) });
@@ -232,17 +231,17 @@ test('v1.8.4 pair: a refusal, a failed link, an unreachable site and a lost pair
   sent.length = 0;
   const down = fakeSite({ network: true });
   assert.strictEqual(await pairflow.begin(sock, '2348125658156', { ...quick, url: 'https://p.example.com', fetchFn: down.fetchFn }), 'refused');
-  assert.ok(owner().some((t) => /could not reach the pairing site \(p\.example\.com\)/.test(t) && /PAIR_SITE_URL/.test(t)));
+  assert.ok(owner().some((t) => /pairing site \(p\.example\.com\) is not reachable/.test(t) && /PAIR_SITE_URL/.test(t)));
   // WhatsApp or the site fails the link
   sent.length = 0;
   const failed = fakeSite({ steps: [{ state: 'code', code: 'AAAA-BBBB' }, { state: 'failed', error: 'WhatsApp did not accept the code.' }] });
   assert.strictEqual(await pairflow.begin(sock, '2348125658157', { ...quick, url: 'https://p.example.com', fetchFn: failed.fetchFn }), 'failed');
-  assert.ok(owner().some((t) => /did not work/.test(t) && /WhatsApp did not accept the code/.test(t)));
+  assert.ok(owner().some((t) => /failed/.test(t) && /WhatsApp did not accept the code/.test(t)));
   // the site forgets the pairing: it is cancelled
   sent.length = 0;
   const lost = fakeSite({ steps: [{ state: 'code', code: 'CCCC-DDDD' }, { status: 404, data: { error: 'Not found. Start again.' } }] });
   assert.strictEqual(await pairflow.begin(sock, '2348125658158', { ...quick, url: 'https://p.example.com', fetchFn: lost.fetchFn }), 'lost');
-  assert.ok(owner().some((t) => /lost the pairing/.test(t)));
+  assert.ok(owner().some((t) => /lost\./.test(t)));
 });
 
 test('v1.8.4 pair: a code nobody enters ends with a message, and the site is told to stop that pairing', async () => {
@@ -250,7 +249,7 @@ test('v1.8.4 pair: a code nobody enters ends with a message, and the site is tol
   const site = fakeSite({ steps: [{ state: 'code', code: 'EEEE-FFFF' }] });
   sent.length = 0;
   assert.strictEqual(await pairflow.begin(sock, '2348125658159', { intervalMs: 5, maxMs: 120, url: 'https://p.example.com', fetchFn: site.fetchFn }), 'timeout');
-  assert.ok(owner().some((t) => /is not linked/.test(t) && /Send `\.pair 2348125658159` again/.test(t)));
+  assert.ok(owner().some((t) => /did not enter the code in time/.test(t) && /Send `\.pair 2348125658159`/.test(t)));
   await wait(30);
   assert.ok(site.calls.some((c) => c.pathname.startsWith('/api/cancel/')), 'the unfinished pairing is cancelled on the site');
 });
@@ -263,16 +262,15 @@ test('v1.8.4 pair: the command checks the number, refuses the bot\'s own, and st
   const cmd = require('../commands/pair');
   const run = async (rest) => { let out = ''; await cmd.run({ sock, rest, reply: async (t) => { out = t; }, prefix: '.' }); return out; };
   const help = await run('');
-  assert.match(help, /works like the pairing site/);
-  assert.match(help, /THEIR OWN WhatsApp, not to you/);
+  assert.match(help, /country code first/);
   assert.match(await run('hello'), /Pair a number/);
   assert.match(await run('123'), /Pair a number/);
   assert.deepStrictEqual(starts, [], 'a wrong number starts nothing');
   assert.match(await run('27899999999'), /bot's own number/, 'the number the bot is logged in with (from its connection, not from a setting)');
   const ok = await run('+27 81 111 1111');
-  assert.match(ok, /Linking \+27811111111 on the pairing site/);
-  assert.match(ok, /private chat/);
-  assert.match(ok, /THEIR OWN WhatsApp, not to you/);
+  assert.match(ok, /Pairing `\+27811111111`/);
+  assert.match(ok, /DM shortly/);
+  assert.match(ok, /their own WhatsApp, not this bot/);
   assert.deepStrictEqual(starts, ['27811111111']);
   assert.ok(cmd.ownerOnly);
 });

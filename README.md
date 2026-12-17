@@ -1,6 +1,6 @@
 <div align="center">
 
-# ⚡ TurboFex v2.6.6
+# ⚡ TurboFex v2.6.7
 
 **A WhatsApp bot that runs your groups and gives your chats tools, games and fun.**
 

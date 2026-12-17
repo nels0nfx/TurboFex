@@ -65,7 +65,7 @@ test('the owner in a private chat hears about owner-only commands; the real-owne
 test('the AI finds the commands a question is about, with who may use them', () => {
   const kick = member('how do I kick someone from the group?');
   assert.match(kick, /\.kick \(also: \.remove\)/);
-  assert.match(kick, /group admins only/);
+  assert.match(kick, /owner only/);
   assert.match(kick, /the bot must be a group admin/);
   assert.ok(!/\.groupinfo/.test(kick.split('ALL COMMANDS YOU MAY TALK ABOUT')[0]), 'a word like "group" does not drag in unrelated commands');
   assert.match(member('how do I make a sticker?'), /\.sticker/);
@@ -135,7 +135,7 @@ test('chatbot teach / notes / unteach work for the owner and persist through the
   await go('unteach');
   assert.match(out.pop(), /Usage:/);
   await go('');
-  assert.match(out.pop(), /Notes taught:\* 0/);
+  assert.match(out.pop(), /notes 0/);
 });
 
 test('the AI really receives the knowledge: ai command (owner, member, group) and help ask', async () => {
@@ -170,7 +170,7 @@ test('the AI really receives the knowledge: ai command (owner, member, group) an
     await withFetch(() => errReply(500, 'down'), async () => {
       const out = [];
       await help.run({ jid: 'x@s.whatsapp.net', prefix: '.', commandList: all, args: ['ask', 'how', 'to', 'kick', 'someone'], rest: '', isOwner: false, reply: async (t) => out.push(t) });
-      assert.match(out[0], /could not think of an answer/);
+      assert.match(out[0], /AI is not answering/);
       assert.match(out[0], /`\.kick` - Remove a member/);
       assert.ok(!/Reason|500|down/.test(out[0]));
     });

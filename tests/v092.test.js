@@ -37,7 +37,7 @@ test('restricted commands (public bot): a member who is not allowed gets one sho
   for (const text of ['.kick @27822222222', '.tagall hello', '.antilink off', '.status', '.restart', '.update now', '.god', '.addsudo 27822222222', '.broadcast hi']) {
     const out = await say(MEMBER, text);
     if (text === '.god') { assert.deepStrictEqual(out, [], 'an unknown command stays silent'); continue; }
-    assert.ok(out.length === 1 && /^(Bot owner only\.|Group admins only\.)$/.test(out[0]), `${text} gets one short line for a member: ${out}`);
+    assert.ok(out.length === 1 && /^(Bot owner only\.)$/.test(out[0]), `${text} gets one short line for a member: ${out}`);
   }
 });
 
@@ -57,7 +57,7 @@ test('restricted commands: a member who may not use a group command is told once
   sent.length = 0;
   await handler.handleMessage(sock, { key: { remoteJid: MEMBER, id: `Q${++n}`, fromMe: false }, message: { conversation: '.kick @27822222222' }, messageTimestamp: Math.floor(Date.now() / 1000) });
   await settle();
-  assert.deepStrictEqual(texts(), ['Group admins only.']);
+  assert.deepStrictEqual(texts(), ['Bot owner only.']);
 });
 
 test('restricted commands: the people who ARE allowed still get a normal answer', async () => {
@@ -97,7 +97,7 @@ test('help: a friendly guide for new people, no developer words; menu keeps the 
   assert.ok(!/npm|config\.js|session_id|\.env|source code/i.test(help));
   assert.ok(!/status|\.mode public/.test(help), 'owner tips are only for the owner');
   const ownerHelp = (await say(OWNER, '.help')).join('\n');
-  assert.match(ownerHelp, /bot owner/i);
+  assert.match(ownerHelp, /Mode:\* (PRIVATE|PUBLIC)/);
 });
 
 test('menu: command help says who can use it, and unknown names are explained', async () => {

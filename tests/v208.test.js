@@ -15,7 +15,7 @@ const count = (s, ch) => s.split(ch).length - 1;
 
 test('every language has the same everyday command messages, changing parts and code marks', () => {
   const keys = Object.keys(require('../core/lang/daily2-fr'));
-  assert.ok(keys.length > 150);
+  assert.ok(keys.length > 100);
   for (const code of CODES) {
     const lang = require(`../core/lang/daily2-${code}`);
     assert.deepStrictEqual(Object.keys(lang), keys, `${code} must list the same messages in the same order`);

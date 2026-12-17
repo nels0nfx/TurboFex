@@ -78,8 +78,7 @@ const levelFor = ({ isOwner, isGroup }) => (isOwner && !isGroup ? 'owner' : 'mem
 const who = (c) => {
   const tags = [];
   if (c.realOwnerOnly) tags.push('real owner only');
-  else if (c.ownerOnly) tags.push('owner only');
-  if (c.adminOnly) tags.push('group admins only');
+  else if (c.ownerOnly || c.adminOnly) tags.push('owner only');
   if (c.groupOnly) tags.push('groups only');
   if (c.dmOnly) tags.push('private chat only');
   if (c.botAdminRequired) tags.push('the bot must be a group admin');

@@ -13,7 +13,7 @@ function toggle(name, aliases, key, label, description, note) {
     async run({ args, reply, prefix }) {
       const c = (args[0] || '').toLowerCase();
       if (c !== 'on' && c !== 'off') {
-        return reply(`${label} is currently *${store.statusCfg()[key] ? 'ON' : 'OFF'}*.\nUse ${prefix}${name} on  or  ${prefix}${name} off`);
+        return reply(`*${label}:* ${store.statusCfg()[key] ? 'ON' : 'OFF'}. \`${prefix}${name} on\` or \`off\``);
       }
       store.updateStatusCfg((s) => {
         s[key] = c === 'on';
@@ -146,26 +146,17 @@ module.exports = [
         : '';
       const delay = s.delayMax > s.delayMin ? `${s.delayMin}-${s.delayMax}s random` : s.delayMin ? `${s.delayMin}s` : 'none';
       const on = (v) => (v ? 'ON' : 'OFF');
+      const bad = [st.rejected && `refused ${st.rejected}`, st.unconfirmed && `no answer ${st.unconfirmed}`, st.errors && `problems ${st.errors}${st.lastError ? ` (last: ${st.lastError})` : ''}`].filter(Boolean);
       await reply(
         `*Status settings*\n` +
-          `▸ *Auto view:* ${on(s.view)}\n` +
-          `▸ *Auto like:* ${on(s.like)} (${s.emojis.join(' ')})\n` +
-          `▸ *Auto save:* ${on(s.save)}\n` +
-          `▸ *Delay before liking:* ${delay}\n` +
-          `▸ *Daily like limit:* ${s.dailyLikeLimit || 'none'}\n` +
-          `▸ *Saved to:* ${s.saveTo || 'your own chat'}\n\n` +
-          `*Since the bot started*\n` +
-          `▸ *Received:* ${st.seen}${st.last ? ` (last ${clock.stamp(st.last)})` : ''}\n` +
-          `▸ *Viewed:* ${st.viewed}  *Liked:* ${st.liked}  *Saved:* ${st.saved}\n` +
-          `▸ *Likes today:* ${statusEngine.likeToday()}/${s.dailyLikeLimit || '∞'}\n` +
-          `▸ *Refused by WhatsApp:* ${st.rejected}\n` +
-          `▸ *Likes without an answer:* ${st.unconfirmed || 0}\n` +
-          `▸ *Like route:* ${st.route}\n` +
-          `▸ *Problems:* ${st.errors}${st.lastError ? ` (last: ${st.lastError})` : ''}` +
-          `${st.viewMs != null ? `\n▸ *View took:* ${st.viewMs} ms` : ''}` +
-          `${st.lagSec != null ? `\n▸ *Last status reached the bot:* ${st.lagSec}s after it was posted` : ''}` +
+          `*View:* ${on(s.view)} · *Like:* ${on(s.like)} · *Save:* ${on(s.save)}\n` +
+          `*Likes today:* ${statusEngine.likeToday()}/${s.dailyLikeLimit || '∞'} · *Delay:* ${delay} · *Saved to:* ${s.saveTo || 'your own chat'}\n` +
+          `*Since start:* received ${st.seen}${st.last ? ` (last ${clock.stamp(st.last)})` : ''}, viewed ${st.viewed}, liked ${st.liked}, saved ${st.saved}` +
+          `${bad.length ? `\n*Trouble:* ${bad.join(', ')}` : ''}` +
+          `${st.viewMs != null ? `\n*View took:* ${st.viewMs} ms` : ''}` +
+          `${st.lagSec != null ? `\n*Last status reached the bot:* ${st.lagSec}s after it was posted` : ''}` +
           recent +
-          (st.seen ? '' : `\n\n_No status has arrived yet. WhatsApp only sends the bot the statuses of people saved as contacts on the bot's phone._`)
+          (st.seen ? '' : `\n_No status yet. WhatsApp only sends statuses of people saved as contacts on the bot's phone._`)
       );
     },
   },

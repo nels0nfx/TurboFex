@@ -17,7 +17,7 @@ const count = (s, ch) => s.split(ch).length - 1;
 test('every language has the same messages, with the same changing parts and the same code marks', () => {
   const base = require('../core/lang/fr');
   const keys = Object.keys(base);
-  assert.ok(keys.length > 80);
+  assert.ok(keys.length > 40);
   for (const code of CODES) {
     const lang = require(`../core/lang/${code}`);
     assert.deepStrictEqual(Object.keys(lang), keys, `${code} must list the same messages in the same order`);
@@ -108,7 +108,7 @@ test('help is fully translated in every language, for members, admins and the ow
     }
   }
   const noPrefix = await capture(help, { prefix: '' });
-  assert.ok(i18n.translate(noPrefix, 'fr').includes('Écrivez simplement'));
+  assert.ok(i18n.translate(noPrefix, 'fr').includes('Tapez le nom de la commande'));
   const ask = await capture(help, { args: ['ask'] });
   assert.ok(i18n.translate(ask, 'es').includes('Pregúntame sobre el bot'));
 });

@@ -1,3 +1,13 @@
+TurboFex v2.6.7 - Owner-only management, shorter messages
+CHANGED IN 2.6.7
+- IMPROVED (permissions: the group-admin level is removed; administrative and management commands are owner only, in public mode too; everybody else can still use the normal commands when the owner sets the bot to public; a member who tries one gets "Bot owner only.")
+- IMPROVED (pairing: short messages, for example "Pairing +number... Code will arrive in your DM shortly."; the code, linked, failed, lost and timeout messages are one or two lines)
+- IMPROVED (status: one compact block instead of a long list; the repair hint shows only when there are decryption errors)
+- IMPROVED (settings screens: protections, antibot, antispam, chatbot, intro, status settings, setapi, privacy and the on/off lines are one or two lines with the commands listed on one line)
+- IMPROVED (help: the guide is four short lines, plus a mode line for the owner)
+- IMPROVED (errors: "The AI is not answering. Try again in a minute."; "I need admin rights in this group. Make me an admin, then try again.")
+- IMPROVED (translations: the new short texts are in French, Spanish, Portuguese, Arabic and Indonesian where the old line was translated; some new settings lines show in English)
+
 TurboFex v2.6.6 - Short replies, exact errors, clear permissions
 CHANGED IN 2.6.6
 - IMPROVED (errors: a failed command now says which command failed, the error code, the reason and the fix; the owner sees the code and the cleaned reason, members see the plain cause and a next step; keys, tokens, server paths and stack lines are always hidden)

@@ -182,5 +182,5 @@ test('the status command shows what is failing right now', async () => {
   reset();
   resilience.fail('weather', 'bug', 'boom one'); resilience.fail('weather', 'bug', 'boom two');
   await say(OWNER, '.status');
-  assert.ok(texts().some((x) => /Failing lately: weather ×2/.test(x)));
+  assert.ok(texts().some((x) => /Failing lately:\* weather ×2/.test(x)));
 });

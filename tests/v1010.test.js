@@ -423,7 +423,7 @@ test('intro command: on, set, time, test, reset (admins only)', async () => {
   const base = { jid, reply: async (t) => out.push(t), prefix: '.', cmdName: 'intro', sock: { sendMessage: async (j, c) => sent.push(c) }, msg: { key: { remoteJid: jid, id: 'I1' }, message: { conversation: 'x' } }, botIds: [], myJid: '27811110003@s.whatsapp.net', groupMetadata: { subject: 'Cool Club', participants: [1, 2, 3] } };
   const run = (text) => cmd.run({ ...base, args: text.split(/\s+/).filter(Boolean), rest: text });
   await run('');
-  assert.match(out.at(-1), /Introduction[\s\S]*Status:\* OFF[\s\S]*Time limit:\* none/);
+  assert.match(out.at(-1), /Introduction[\s\S]*OFF · limit none/);
   await run('set Hi @user, tell us your name and city.\nThanks!');
   assert.match(out.at(-1), /Introduction saved[\s\S]*It is OFF/);
   assert.strictEqual(store.getGroup(jid).intro.text, 'Hi @user, tell us your name and city.\nThanks!', 'the lines are kept');

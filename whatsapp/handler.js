@@ -315,7 +315,7 @@ async function handleMessageInner(sock, msg) {
       if (!rr.isOwner && store.getAuto('maintenance')) return;
       const allowed = (c) => !(
         (c.deniedIn && c.deniedIn(jid)) || (store.getMode() === 'private' && !rr.isOwner && !c.everyone) ||
-        (c.realOwnerOnly && !rr.isRealOwner) || (c.ownerOnly && !rr.isOwner) || (c.adminOnly && !(rr.isAdmin || rr.isOwner)) ||
+        (c.realOwnerOnly && !rr.isRealOwner) || (c.ownerOnly && !rr.isOwner) || (c.adminOnly && !rr.isOwner) ||
         (c.groupOnly && !isGroup) || (!rr.isOwner && isGroup && store.getGroup(jid).disabled.includes(c.name))
       );
       let hit; let hitName;
@@ -351,10 +351,10 @@ async function handleMessageInner(sock, msg) {
   // (Commands marked "everyone" - rank, top, rules, birthday... - are meant for members, so they work in private mode too.)
   if (store.getMode() === 'private' && !isOwner && !cmd.everyone) return;
 
-  // Restricted commands (core/access.js): in a PUBLIC bot the person gets one short line ("Group admins only." / "Bot owner only.");
+  // Restricted commands (core/access.js): in a PUBLIC bot the person gets one short line ("Bot owner only.");
   // in a private bot (mode private, handled above) strangers get no answer at all. The same person is told at most once a minute.
   // This check comes first, so nothing else (rate limit, "turned off", maintenance, group-only) can answer them either.
-  const denied = access.denial(cmd, { isOwner, isAdmin, isRealOwner, isGroup });
+  const denied = access.denial(cmd, { isOwner, isRealOwner });
   if (denied) {
     const who = r.sIds[0] || jid;
     const k = `${jid}|${who}|${cmd.name}`;
@@ -390,7 +390,7 @@ async function handleMessageInner(sock, msg) {
   const wrongPlace = access.scopeDenial(cmd, { isGroup });
   if (wrongPlace) return rawReply(wrongPlace);
   if (cmd.botAdminRequired && !isBotAdmin) {
-    return rawReply(isAdmin || isOwner ? 'I need admin rights in this group. Make me an admin, then try again.' : 'I need admin rights in this group. Ask a group admin to make me one.');
+    return rawReply('I need admin rights in this group. Make me an admin, then try again.');
   }
 
   const tStart = Date.now();
@@ -462,7 +462,7 @@ async function handleMessageInner(sock, msg) {
       const callCmd = () => cmd.run({
         sock: csock, msg, jid, args, rest, reply, cmdName, prefix, silent, config, commandList, botIds, diag, timing,
         myIds: whoIds(msg, botIds), myJid: whoJid(msg, sock),
-        isGroup, isAdmin, isOwner, isRealOwner, isBotAdmin, groupMetadata,
+        isGroup, isAdmin: isOwner, isOwner, isRealOwner, isBotAdmin, groupMetadata, // "admin" in a command means the owner: there is no separate group-admin level
       });
       const runCmd = () => (switchWatch ? switchWatch.run(callCmd) : callCmd());
       const attempt = async () => {
