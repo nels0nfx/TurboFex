@@ -1,4 +1,4 @@
-// core/fleet.js (v2.8.0): the bot's permission pass from the pairing site's admin "Bots" page.
+// core/fleet.js (v2.8.1): the bot's permission pass from the pairing site's admin "Bots" page.
 require('./_setup');
 const test = require('node:test');
 const assert = require('node:assert');
@@ -74,6 +74,42 @@ test('an older, already-connected bot with no stamp gets one silently from /api/
   s.close();
 });
 
+test('obtain() sends the bot\'s own number (digits only) to /api/fleet/stamp, so the admin page can show it in full', async () => {
+  reset();
+  let seen = null;
+  const s = await site({ dashKey: 'mykey' });
+  s.close(); // replace with a server that captures the body instead of the generic stand-in
+  const server = http.createServer(async (req, res) => {
+    const chunks = []; for await (const c of req) chunks.push(c);
+    seen = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+    res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ stamp: 'x.y', key: PUBLIC_KEY }));
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const dashlink = require('../core/dashlink');
+  dashlink.saveKey('a1b2c3d4e5f60718.' + 'f'.repeat(32));
+  const origGetKey = dashlink.getKey;
+  require.cache[require.resolve('../core/dashlink')].exports.getKey = () => 'mykey';
+  await fleet.obtain({ pairSiteUrl: url, number: '+234 801 234 5678' }, fetch);
+  require.cache[require.resolve('../core/dashlink')].exports.getKey = origGetKey;
+  assert.strictEqual(seen.number, '2348012345678');
+  server.close();
+});
+
+test('check-in sends the bot\'s own WhatsApp display name (via whatsapp/ownername)', async () => {
+  reset();
+  fleet.setStamp('a.b');
+  const ownername = require('../whatsapp/ownername');
+  const orig = ownername.get;
+  require.cache[require.resolve('../whatsapp/ownername')].exports.get = () => 'Chidi\'s Shop';
+  let seen = null;
+  const s = await site({ reply: (b) => { seen = b; return { b: 'x', n: b.nonce, t: Date.now(), state: 'ok', reason: '', until: 0, msgs: [], cmds: [] }; } });
+  await fleet.check({ pairSiteUrl: s.url }, {}, fetch);
+  require.cache[require.resolve('../whatsapp/ownername')].exports.get = orig;
+  assert.strictEqual(seen.name, "Chidi's Shop");
+  s.close();
+});
+
 test('check-in: a signed "ok" answer changes nothing, a wrong signature is ignored, and the public key is pinned on first use', async () => {
   reset();
   fleet.setStamp('a.b');
@@ -120,14 +156,20 @@ test('check-in: "paused" sets the reason, "ok" (resumed) clears it, without touc
 });
 
 test('check-in: "banned" and "logout" both clear the stamp so the bot needs the site again, and never throw without a sock', async () => {
-  for (const state of ['banned', 'logout']) {
-    reset();
-    fleet.setStamp('a.b');
-    const s = await site({ reply: (b) => ({ b: 'x', n: b.nonce, t: Date.now(), state, reason: 'Because.', until: 0, msgs: [], cmds: [] }) });
-    await fleet.check({ pairSiteUrl: s.url }, null, fetch);
-    await new Promise((r) => setTimeout(r, 900)); // forceOut's process.exit is delayed; give it time to clear state first
-    assert.strictEqual(fleet.hasStamp(), false, state);
-    s.close();
+  const realExit = process.exit;
+  process.exit = () => {}; // forceOut() exits the real process on purpose; stubbed here so the test process itself keeps running
+  try {
+    for (const state of ['banned', 'logout']) {
+      reset();
+      fleet.setStamp('a.b');
+      const s = await site({ reply: (b) => ({ b: 'x', n: b.nonce, t: Date.now(), state, reason: 'Because.', until: 0, msgs: [], cmds: [] }) });
+      await fleet.check({ pairSiteUrl: s.url }, null, fetch);
+      await new Promise((r) => setTimeout(r, 900)); // forceOut's exit is on a short delay; give it time to clear state first
+      assert.strictEqual(fleet.hasStamp(), false, state);
+      s.close();
+    }
+  } finally {
+    process.exit = realExit;
   }
 });
 

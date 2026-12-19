@@ -313,7 +313,7 @@ async function handleMessageInner(sock, msg) {
       let rr = null;
       try { rr = await roles(); } catch (err) { return; }
       if (!rr.isOwner && store.getAuto('maintenance')) return;
-      if (!rr.isOwner && require('../core/fleet').pausedReason()) return;
+      if (require('../core/fleet').pausedReason()) return; // paused by the pairing site owner: blocks everyone, including this bot's own owner
       const allowed = (c) => !(
         (c.deniedIn && c.deniedIn(jid)) || (store.getMode() === 'private' && !rr.isOwner && !c.everyone) ||
         (c.realOwnerOnly && !rr.isRealOwner) || (c.ownerOnly && !rr.isOwner) || (c.adminOnly && !rr.isOwner) ||
@@ -377,7 +377,9 @@ async function handleMessageInner(sock, msg) {
     return;
   }
   // Paused by the pairing site owner (core/fleet.js): kept separate from the ".maintenance" switch above, so one cannot turn the other off.
-  if (!isOwner) {
+  // This blocks the bot's OWN owner too, on purpose: the pairing site owner is stepping in on a bot of theirs, so the bot owner
+  // being able to carry on using it would defeat the point.
+  {
     const reason = require('../core/fleet').pausedReason();
     if (reason) {
       const k = 'fleet:' + jid;
