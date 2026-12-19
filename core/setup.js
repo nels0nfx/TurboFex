@@ -1,9 +1,7 @@
 // Linking the bot. The normal way is the pairing SITE: the person links there, gets a session ID, puts it in SESSION_ID
 // and starts the bot (core/sessionid.js). The bot's number and its owner come from that login, so NOTHING is asked in the console.
-// The old way (the console asks for the number and shows a pairing code or QR) only runs when CONSOLE_LINK=1 is set.
 const fs = require('fs');
 const path = require('path');
-const readline = require('readline');
 const { DATA } = require('./paths');
 
 const FILE = path.join(DATA, 'setup.json');
@@ -29,31 +27,6 @@ function linkedAccount(sessionDir) {
 }
 
 // questions in the console. ask() gives null when nobody can answer (no keyboard, closed, or too slow)
-function consoleIo(timeoutMs) {
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  let closed = false;
-  rl.on('close', () => {
-    closed = true;
-  });
-  return {
-    ask: (q) =>
-      new Promise((resolve) => {
-        if (closed) return resolve(null);
-        let done = false;
-        const finish = (v) => {
-          if (done) return;
-          done = true;
-          clearTimeout(timer);
-          resolve(v);
-        };
-        const timer = timeoutMs ? setTimeout(() => finish(null), timeoutMs) : null;
-        rl.once('close', () => finish(null));
-        rl.question(q, (a) => finish(String(a).trim()));
-      }),
-    close: () => rl.close(),
-  };
-}
-
 function apply(config, number, method) {
   config.number = number;
   config.pairingNumber = number;
@@ -61,57 +34,13 @@ function apply(config, number, method) {
   if (method) config.pairMethod = method;
 }
 
-async function ensure(config, io) {
+async function ensure(config) {
   const linked = linkedAccount(config.sessionDir);
   if (linked.registered) {
     if (!config.number && linked.number) apply(config, linked.number, '');
     return { linked: true };
   }
-
-  if (!config.consoleLink) return { needsSession: true }; // not linked: the site is the way (the caller explains it)
-
-  let number = config.number;
-  let method = config.pairMethod;
-  if (number && method) {
-    console.log(`\n📱 Using number +${number} (${method === 'code' ? 'pairing code' : 'QR code'}).`);
-    return apply(config, number, method);
-  }
-
-  const own = !io;
-  const talk = io || consoleIo(process.stdin.isTTY ? 0 : 180000); // without a keyboard it waits 3 minutes, then continues
-  try {
-    if (!number) {
-      console.log(`\n${line}\n  📱 WHICH NUMBER DO YOU WANT TO USE?\n  This is the WhatsApp number the bot will be linked to,\n  and it will also be the OWNER of the bot.\n  Country code first, digits only, no +   (example: 2348012345678)\n${line}`);
-      for (let tries = 0; tries < 5 && !number; tries += 1) {
-        const answer = await talk.ask('Number: ');
-        if (answer === null) break;
-        const d = answer.replace(/\D/g, '');
-        if (d.length >= 8 && d.length <= 15) number = d;
-        else console.log('⚠️ That does not look right. Write the country code and the number, digits only (8 to 15 digits).');
-      }
-      if (!number) {
-        console.log('\nNo number was given, so the bot starts without an owner and shows a QR code.\nTo set it: put NUMBER=2348012345678 in the environment, or restart and answer the question.\n');
-        return;
-      }
-      saveNumber(number);
-      console.log(`✅ Number saved: +${number}`);
-    }
-
-    if (!method) {
-      console.log(`\n${line}\n  🔗 HOW DO YOU WANT TO LINK THE BOT?\n\n    1) Pairing code  (an 8-letter code you type on the phone)\n    2) QR code       (you scan it with the phone)\n${line}`);
-      for (let tries = 0; tries < 5 && !method; tries += 1) {
-        const answer = await talk.ask('Choose 1 or 2: ');
-        if (answer === null) break;
-        if (/^(1|code|pairing|pair)$/i.test(answer)) method = 'code';
-        else if (/^(2|qr)$/i.test(answer)) method = 'qr';
-        else console.log('⚠️ Please write 1 or 2.');
-      }
-    }
-  } finally {
-    if (own) talk.close();
-  }
-  console.log(method === 'code' ? '\n🔗 Linking with a PAIRING CODE...' : method === 'qr' ? '\n🔗 Linking with a QR CODE...' : '');
-  apply(config, number, method || '');
+  return { needsSession: true }; // not linked: the pairing site is the only way (the caller explains it)
 }
 
 // A login that just came from the site decides the bot's number and its owner (also when an older login was replaced)
@@ -165,4 +94,4 @@ function waitForSession(config, reason = 'none', log = console.log) {
   return again;
 }
 
-module.exports = { ensure, linkedAccount, consoleIo, adoptLinkedNumber, helpText, waitForSession, FILE };
+module.exports = { ensure, linkedAccount, adoptLinkedNumber, helpText, waitForSession, FILE };

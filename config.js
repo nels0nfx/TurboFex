@@ -37,10 +37,10 @@ module.exports = {
   pairingNumber: number,
   legacyOwner: !!legacyOwner && legacyOwner !== number,
 
-  // The normal way to link is the pairing site + SESSION_ID (below). The old way, where the console asks for the number
-  // and shows a pairing code or QR, only runs when CONSOLE_LINK=1 is set (PAIR_METHOD=code|qr then picks the method).
-  consoleLink: /^(1|true|yes|on)$/i.test(process.env.CONSOLE_LINK || ''),
-  pairMethod: !/^(1|true|yes|on)$/i.test(process.env.CONSOLE_LINK || '') ? '' : /^(code|pairing|pair)$/i.test(process.env.PAIR_METHOD || '') ? 'code' : /^qr$/i.test(process.env.PAIR_METHOD || '') ? 'qr' : '',
+  // Linking only ever happens on the pairing site + SESSION_ID (below). There is no console-linking setting any more (v2.8.0):
+  // every bot must be linked on the owner's pairing site, which gives the bot its stamp (core/fleet.js).
+  consoleLink: false,
+  pairMethod: '',
 
   // Time zone used for the menu clock and auto open/close, e.g. 'Africa/Johannesburg' (.region changes it too)
   timezone: process.env.TIMEZONE || 'Africa/Johannesburg',

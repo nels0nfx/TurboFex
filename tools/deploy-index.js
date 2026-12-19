@@ -125,6 +125,16 @@ async function claim(id) {
         fs.mkdirSync(data, { recursive: true });
         fs.writeFileSync(path.join(data, 'dash-key.txt'), dashKey.toLowerCase() + '\n');
       }
+      const stamp = res.headers.get('x-tfx-stamp'), stampKey = res.headers.get('x-tfx-stamp-key');   // the bot's permission pass (see core/fleet.js)
+      if (stamp) {
+        const data = path.resolve(ROOT, process.env.TURBOFEX_DATA || 'data');
+        fs.mkdirSync(data, { recursive: true });
+        const f = path.join(data, 'fleet.json');
+        let v = {}; try { v = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (err) { v = {}; }
+        v.stamp = stamp; if (stampKey) v.key = stampKey; v.lastOk = v.lastOk || Date.now(); v.firstFail = 0; v.paused = v.paused || ''; v.done = v.done || [];
+        fs.writeFileSync(f + '.tmp', JSON.stringify(v));
+        fs.renameSync(f + '.tmp', f);
+      }
       return 'ok';
     } catch (err) {
       last = 'offline';

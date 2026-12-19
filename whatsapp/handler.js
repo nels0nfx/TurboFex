@@ -313,6 +313,7 @@ async function handleMessageInner(sock, msg) {
       let rr = null;
       try { rr = await roles(); } catch (err) { return; }
       if (!rr.isOwner && store.getAuto('maintenance')) return;
+      if (!rr.isOwner && require('../core/fleet').pausedReason()) return;
       const allowed = (c) => !(
         (c.deniedIn && c.deniedIn(jid)) || (store.getMode() === 'private' && !rr.isOwner && !c.everyone) ||
         (c.realOwnerOnly && !rr.isRealOwner) || (c.ownerOnly && !rr.isOwner) || (c.adminOnly && !rr.isOwner) ||
@@ -374,6 +375,20 @@ async function handleMessageInner(sock, msg) {
       return rawReply('🛠️ *The bot is in maintenance.* Please try again later.');
     }
     return;
+  }
+  // Paused by the pairing site owner (core/fleet.js): kept separate from the ".maintenance" switch above, so one cannot turn the other off.
+  if (!isOwner) {
+    const reason = require('../core/fleet').pausedReason();
+    if (reason) {
+      const k = 'fleet:' + jid;
+      const at = maintenanceTold.get(k) || 0;
+      if (Date.now() - at > 3600000) {
+        maintenanceTold.set(k, Date.now());
+        if (maintenanceTold.size > 2000) maintenanceTold.clear();
+        return rawReply(`🛠️ *The bot is paused.*\n${reason}`);
+      }
+      return;
+    }
   }
 
   // one person cannot flood the bot (the owner is never limited)

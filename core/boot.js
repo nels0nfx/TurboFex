@@ -78,7 +78,6 @@ async function start() {
   }
 
   // Linking: the login comes from the pairing site (SESSION_ID). The console never asks for a number or a pairing code
-  // (only when CONSOLE_LINK=1 is set on purpose, see core/setup.js).
   const sessionid = require('./sessionid');
   const setup = require('./setup');
   if (config.sessionIdFile) sessionid.ensureFile(config.sessionIdFile, config.pairSiteUrl); // session_id.txt is always there, ready for the ID (never overwritten)
@@ -88,6 +87,16 @@ async function start() {
   if (linkState && linkState.needsSession) {
     setup.waitForSession(config, restored === 'failed' ? 'failed' : 'none'); // explains what to do and waits; no connection is made
     return;
+  }
+
+  // A linked bot needs its permission pass from the pairing site (core/fleet.js). An older bot that was linked before
+  // this feature existed gets one silently, using the key it already has for the user dashboard.
+  const fleet = require('./fleet');
+  if (linkState && linkState.linked && !fleet.hasStamp()) await fleet.obtain(config);
+  const may = fleet.mayStart(!!(linkState && linkState.linked));
+  if (!may.ok) {
+    console.error(`❌ ${may.reason}`);
+    process.exit(1);
   }
 
   const { startWhatsApp } = require('../whatsapp/connection');

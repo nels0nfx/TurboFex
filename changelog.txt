@@ -1,3 +1,14 @@
+TurboFex v2.8.0 - Bot control from the pairing site's admin dashboard
+CHANGED IN 2.8.0
+- NEW (the pairing site owner can now see every deployed bot on the admin "Bots" page: how many are deployed, how many are online, search, filter, and a history per bot)
+- NEW (the owner can pause a bot, log it out, or ban it for 1 day, 7 days or forever, each with a reason that is shown to the bot's owner)
+- NEW (a bot gets a signed "stamp" the moment it is paired through the site; it runs normally even when the site is down, and checks in with the site about once a week)
+- NEW (if a bot cannot reach the site for 3 days running, it stops and waits rather than running unsupervised forever)
+- NEW (an already-deployed bot is given its stamp silently the first time it updates to 2.8.0 - nothing to redo)
+- NEW (the owner can message one bot's owner, message every bot's owner, or pause every bot at once)
+- REMOVED (the old console pairing code / QR login; every bot links only through the owner's pairing site from now on)
+- IMPROVED (terms and privacy pages explain the new bot control and what is kept about a deployed bot)
+
 TurboFex v2.7.0 - Wording corrected for the deployer-owner model
 CHANGED IN 2.7.0
 - IMPROVED (README, package and app descriptions: the bot is described as a multi-purpose Baileys bot that each person deploys and owns; group management is one feature among many)

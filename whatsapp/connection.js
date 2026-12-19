@@ -367,6 +367,11 @@ async function startWhatsApp() {
       } catch (err) {
         // never matters
       }
+      try {
+        require('../core/fleet').start(config, sock); // checks in with the pairing site every so often (pause/ban/message/restart/update), best effort
+      } catch (err) {
+        // never matters
+      }
       try { store.newHost(); } catch (err) { /* only marks when this bot was first started */ }
       scheduler.start(sock);
       try { require('./alerts').attach(sock); require('../core/ownerwatch').report('reconnect'); } catch (err) { /* alerts never stop the bot */ } // a connection that opens again and again is reported
@@ -445,6 +450,7 @@ async function startWhatsApp() {
 
     if (connection === 'close') {
       try { require('../core/dashlink').stop(); } catch (err) { /* never matters */ }
+      try { require('../core/fleet').stop(); } catch (err) { /* never matters */ }
       updatewatch.stop();
       scheduler.stop();
       try { require('./alerts').detach(); } catch (err) { /* not important */ }
