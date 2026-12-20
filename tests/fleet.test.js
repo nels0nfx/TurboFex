@@ -1,4 +1,4 @@
-// core/fleet.js (v2.8.1): the bot's permission pass from the pairing site's admin "Bots" page.
+// core/fleet.js (v2.8.2): the bot's permission pass from the pairing site's admin "Bots" page.
 require('./_setup');
 const test = require('node:test');
 const assert = require('node:assert');

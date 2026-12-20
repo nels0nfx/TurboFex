@@ -1,3 +1,8 @@
+TurboFex v2.8.2 - The bot checks in about every 30 seconds instead of once a week
+CHANGED IN 2.8.2
+- CHANGED (the bot now checks in with the pairing site about every 30 seconds instead of once a week, so a pause, resume, message, restart, update or ban sent from the admin Bots page reaches the bot almost at once instead of waiting up to a week; a failed check-in is retried after 15 seconds instead of 30 minutes)
+- UNCHANGED (the 3-day grace period before an unreachable bot must stop is the same as before: this only changes how often the bot asks, not how long a real outage is tolerated)
+
 TurboFex v2.8.1 - Full number and name on the admin Bots page; a paused bot now stays paused for its own owner too
 CHANGED IN 2.8.1
 - CHANGED (admin Bots page: at the owner's request, it now shows a bot's full WhatsApp number and its WhatsApp display name, instead of a partly-hidden number; the privacy page is updated to say so)
