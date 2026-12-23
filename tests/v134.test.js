@@ -56,36 +56,72 @@ test('v1.3.4: an edited message is sent to the chat where it was edited when the
   store.updateWatch('edit', (w) => { w.mode = 'off'; w.to = null; });
 });
 
-test('v1.3.4: replying to a status saves it (when switched on), silently, once', async () => {
+test('v1.3.4: replying to a status with the word "save" saves it, silently, once - no setting to switch on', async () => {
   baileys.setForTests({ downloadMediaMessage: async () => Buffer.from('STATUS-PIC') });
-  const reply = (id) => ({ key: { remoteJid: FRIEND, id: `R${++n}`, fromMe: true }, message: { extendedTextMessage: { text: 'nice one', contextInfo: { stanzaId: id, participant: FRIEND, remoteJid: 'status@broadcast', quotedMessage: { imageMessage: { url: 'https://x', mediaKey: Buffer.from('k'), mimetype: 'image/jpeg', caption: 'my day' } } } } }, messageTimestamp: Math.floor(Date.now() / 1000) });
+  const reply = (id, text) => ({ key: { remoteJid: FRIEND, id: `R${++n}`, fromMe: true }, message: { extendedTextMessage: { text, contextInfo: { stanzaId: id, participant: FRIEND, remoteJid: 'status@broadcast', quotedMessage: { imageMessage: { url: 'https://x', mediaKey: Buffer.from('k'), mimetype: 'image/jpeg', caption: 'my day' } } } } }, messageTimestamp: Math.floor(Date.now() / 1000) });
   sent.length = 0;
-  await handler.handleMessage(sock, reply('ST1'));
+  await handler.handleMessage(sock, reply('ST1', 'nice one'));
   await settle();
-  assert.strictEqual(sent.filter((s) => s.c.image).length, 0, 'switched off: nothing is saved');
+  assert.strictEqual(sent.filter((s) => s.c.image).length, 0, 'a reply that is not the word "save" saves nothing');
 
-  await run(find(statuscmds, 'statusreply'), ['on']);
-  assert.strictEqual(store.statusCfg().saveReply, true);
   sent.length = 0;
-  await handler.handleMessage(sock, reply('ST2'));
+  await handler.handleMessage(sock, reply('ST2', 'save'));
   await settle();
   const saved = sent.filter((s) => s.c.image);
-  assert.strictEqual(saved.length, 1);
+  assert.strictEqual(saved.length, 1, 'no setting needed: the word "save" always works');
   assert.strictEqual(saved[0].j, ownerChat(sock), 'sent to your own chat');
   assert.match(saved[0].c.caption, /Status saved[\s\S]*my day/);
   assert.strictEqual(sent.filter((s) => s.j === FRIEND).length, 0, 'nothing was sent or reacted in the chat where you replied');
 
   sent.length = 0;
-  await handler.handleMessage(sock, reply('ST2'));
+  await handler.handleMessage(sock, reply('ST2', 'Save!'));
   await settle();
   assert.strictEqual(sent.filter((s) => s.c.image).length, 0, 'the same status is saved once');
 
   // a reply that is not to a status, or written by somebody else, saves nothing
   sent.length = 0;
-  await handler.handleMessage(sock, { key: { remoteJid: FRIEND, id: `R${++n}`, fromMe: false }, message: { extendedTextMessage: { text: 'hi', contextInfo: { stanzaId: 'ST9', participant: OWNER, remoteJid: 'status@broadcast', quotedMessage: { imageMessage: { url: 'https://x', mediaKey: Buffer.from('k') } } } } } });
+  await handler.handleMessage(sock, { key: { remoteJid: FRIEND, id: `R${++n}`, fromMe: false }, message: { extendedTextMessage: { text: 'save', contextInfo: { stanzaId: 'ST9', participant: OWNER, remoteJid: 'status@broadcast', quotedMessage: { imageMessage: { url: 'https://x', mediaKey: Buffer.from('k') } } } } } });
   await settle();
   assert.strictEqual(sent.filter((s) => s.c.image).length, 0, 'only the owner');
-  await run(find(statuscmds, 'statusreply'), ['off']);
+});
+
+test('v1.3.4: liking a status saves it when savestatus is on (renamed from statusreply); off by default', async () => {
+  baileys.setForTests({ downloadMediaMessage: async () => Buffer.from('STATUS-PIC') });
+  const statusEngine = require('../whatsapp/status');
+  const post = (id) => ({ key: { remoteJid: 'status@broadcast', id, participant: FRIEND }, message: { imageMessage: { url: 'https://x', mediaKey: Buffer.from('k'), mimetype: 'image/jpeg', caption: 'liked day' } }, messageTimestamp: Math.floor(Date.now() / 1000) });
+  const like = (id) => ({ key: { remoteJid: 'status@broadcast', id: `LK${++n}`, fromMe: true }, message: { reactionMessage: { key: { remoteJid: 'status@broadcast', id, participant: FRIEND }, text: '❤️' } } });
+
+  assert.strictEqual(store.statusCfg().saveOnLike, false, 'off by default');
+  sent.length = 0;
+  await statusEngine.handleStatus(sock, post('LKST1'));
+  await statusEngine.handleStatus(sock, like('LKST1'));
+  await settle();
+  assert.strictEqual(sent.filter((s) => s.c.image).length, 0, 'switched off: liking it saves nothing');
+
+  await run(find(statuscmds, 'savestatus'), ['on']);
+  assert.strictEqual(store.statusCfg().saveOnLike, true);
+  sent.length = 0;
+  await statusEngine.handleStatus(sock, post('LKST2'));
+  await statusEngine.handleStatus(sock, like('LKST2'));
+  await settle();
+  const saved = sent.filter((s) => s.c.image);
+  assert.strictEqual(saved.length, 1);
+  assert.match(saved[0].c.caption, /Status saved[\s\S]*liked day/);
+
+  // liking it again does not save it twice
+  sent.length = 0;
+  await statusEngine.handleStatus(sock, like('LKST2'));
+  await settle();
+  assert.strictEqual(sent.filter((s) => s.c.image).length, 0, 'the same status is saved once');
+
+  // taking the like back (empty text) saves nothing
+  sent.length = 0;
+  await statusEngine.handleStatus(sock, post('LKST3'));
+  await statusEngine.handleStatus(sock, { key: { remoteJid: 'status@broadcast', id: `LK${++n}`, fromMe: true }, message: { reactionMessage: { key: { remoteJid: 'status@broadcast', id: 'LKST3', participant: FRIEND }, text: '' } } });
+  await settle();
+  assert.strictEqual(sent.filter((s) => s.c.image).length, 0, 'removing a like saves nothing');
+
+  await run(find(statuscmds, 'savestatus'), ['off']);
 });
 
 test('v1.3.4: a sticker linked to vv opens a view-once silently and sends it to the view-once chat', async () => {

@@ -67,6 +67,39 @@ const inflight = new Set(); // statuses being handled right now (in this process
 // things that can arrive on the status channel but are not a status
 const NOT_A_STATUS = new Set(['messageContextInfo', 'senderKeyDistributionMessage', 'reactionMessage', 'encReactionMessage', 'protocolMessage', 'pollUpdateMessage', 'keepInChatMessage', 'messageStubType']);
 
+// "save it when I like it" (commands/statuscmds.js's savestatus): a reaction carries no content of its own, only the id of
+// the status it reacts to, so a status is kept here a while after it is seen, in case the owner likes it afterwards.
+const likeCache = new Map(); // status id -> { msg, who, at }
+const LIKE_CACHE_MS = 24 * 3600 * 1000;
+const LIKE_CACHE_MAX = 300;
+function cacheForLike(id, msg, who) {
+  if (!id) return;
+  likeCache.set(id, { msg, who, at: Date.now() });
+  if (likeCache.size > LIKE_CACHE_MAX) likeCache.delete(likeCache.keys().next().value);
+}
+const savedByLike = new Map(); // status id -> time: a like only ever saves a status once, even if liked more than once
+// the owner reacted to a status from their own phone: saves it, same as replying "save" (whatsapp/statusreply.js), but
+// through a like instead of a reply. Does nothing unless savestatus is ON, the reaction is a real like (not taken back),
+// and the status it points to is still in the cache above.
+async function handleOwnReaction(sock, reaction, cfg) {
+  if (!cfg.saveOnLike || !reaction || !reaction.text) return; // off, or the like was removed rather than added
+  const id = reaction.key && reaction.key.id;
+  if (!id) return;
+  const hit = likeCache.get(id);
+  if (!hit || Date.now() - hit.at > LIKE_CACHE_MS) { likeCache.delete(id); return; } // too old, or never seen here
+  if (Date.now() - (savedByLike.get(id) || 0) < 60 * 60 * 1000) return; // already saved from a like on this one
+  savedByLike.set(id, Date.now());
+  if (savedByLike.size > 500) savedByLike.clear();
+  const to = normalize(sock, store.statusCfg().saveTo) || ownerChat(sock);
+  try {
+    await saveStatus(sock, hit.msg, to, hit.who);
+    bump('saved');
+  } catch (err) {
+    savedByLike.delete(id);
+    console.error('Saving a liked status failed:', err.message);
+  }
+}
+
 const rand = (a, b) => (b > a ? a + Math.random() * (b - a) : a);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
@@ -395,7 +428,14 @@ function skipped(msg, reason) {
 }
 async function handleStatus(sock, msg) {
   const cfg = store.statusCfg();
-  if (!cfg.view && !cfg.like && !cfg.save) return;
+  // The owner's own phone can react ("like") to somebody's status; when savestatus is on, that saves it, just like
+  // replying "save" does. This runs before the normal own-number skip below, because that is exactly what a reaction
+  // sent from the bot's own WhatsApp number looks like.
+  if (msg.key.fromMe && msg.message) {
+    const own = media.unwrap(msg.message) || {};
+    if (own.reactionMessage) return void handleOwnReaction(sock, own.reactionMessage, cfg);
+  }
+  if (!cfg.view && !cfg.like && !cfg.save && !cfg.saveOnLike) return;
   // A status the phone could not decrypt arrives WITHOUT its content (messageStubType 2). Before, it was dropped here without a trace,
   // so that person's status was never viewed or liked. A view and a like only need the key (who posted it and its id), not the content.
   const unreadable = !msg.message && msg.messageStubType === 2;
@@ -419,6 +459,7 @@ async function handleStatus(sock, msg) {
     note('lastError', 'a status arrived without its owner');
     return skipped(msg, 'WhatsApp did not say who posted it');
   }
+  if (cfg.saveOnLike && !unreadable) cacheForLike(id, msg, who); // so a like a moment from now can still save this one
   if (id && retrying.has(id)) return; // its next like try is already planned
   const posted = Number(msg.messageTimestamp?.low ?? msg.messageTimestamp) || 0;
   if (posted && Date.now() / 1000 - posted > 24 * 3600) return skipped(msg, 'older than a day'); // it has expired anyway

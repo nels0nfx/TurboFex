@@ -29,7 +29,7 @@ test('owner.set changes the real settings and tells the owner once', async () =>
   assert.strictEqual(r.ok, true, JSON.stringify(r));
   const s = store.statusCfg();
   assert.strictEqual(s.view, true); assert.strictEqual(s.like, true); assert.strictEqual(s.dailyLikeLimit, 50);
-  assert.deepStrictEqual(s.emojis, ['🔥', '😂']); assert.strictEqual(s.emojisSet, true); assert.strictEqual(s.save, true); assert.strictEqual(s.saveReply, true);
+  assert.deepStrictEqual(s.emojis, ['🔥', '😂']); assert.strictEqual(s.emojisSet, true); assert.strictEqual(s.save, true); assert.strictEqual(s.saveOnLike, true, 'statusSaveReply now controls saving on a like, not on every reply');
   assert.strictEqual(store.getCmdReact(), 'smart'); assert.strictEqual(store.getRestartMsg(), false); assert.strictEqual(store.getAuto('autocorrect', true), false);
   assert.strictEqual(r.data.values.cmdReact, 'smart');
   assert.strictEqual(sent.length, 1); assert.ok(sent[0].includes('Reaction on commands'));

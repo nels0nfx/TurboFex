@@ -27,7 +27,7 @@ function toggle(name, aliases, key, label, description, note) {
 module.exports = [
   toggle('autoviewstatus', ['viewstatus'], 'view', 'Auto view status', 'Automatically view everybody\'s WhatsApp statuses: autoviewstatus on / off', 'Use ' + 'statusdelay to wait a little before viewing.'),
   toggle('autolikestatus', ['likestatus'], 'like', 'Auto like status', 'Automatically react to statuses with a heart or your own emojis: autolikestatus on / off', 'Choose the emojis with statusemoji.'),
-  toggle('autosavestatus', ['savestatus'], 'save', 'Auto save status', 'Copy pictures, videos and texts of statuses to your chat (or another chat): autosavestatus on / off', 'They are sent to your own chat unless you set another with statusjid.'),
+  toggle('autosavestatus', [], 'save', 'Auto save status', 'Copy EVERY status to your chat (or another chat) automatically: autosavestatus on / off', 'They are sent to your own chat unless you set another with statusjid.'),
   {
     ...base,
     name: 'statusemoji',
@@ -101,19 +101,19 @@ module.exports = [
   },
   {
     ...base,
-    name: 'statusreply',
-    aliases: ['savereply', 'replysave'],
-    description: 'Save a status when you reply to it: statusreply on / off (it goes to the chat from statusjid)',
+    name: 'savestatus',
+    aliases: ['statusreply', 'savereply', 'replysave'],
+    description: 'Save a status when you like (react to) it: savestatus on / off (it goes to the chat from statusjid)',
     async run({ args, reply, prefix }) {
       const c = (args[0] || '').toLowerCase();
       const cfg = store.statusCfg();
       if (c !== 'on' && c !== 'off') {
-        return reply(`📥 *Save a status when you reply to it:* ${cfg.saveReply ? 'ON' : 'OFF'}\n▸ When it is on, every status you reply to (from your phone) is saved and sent to ${cfg.saveTo || 'your own chat'}. Nothing is sent or reacted in the chat where you replied.\n▸ \`${prefix}statusreply on\` / \`${prefix}statusreply off\`\n▸ Choose where with \`${prefix}statusjid\``);
+        return reply(`📥 *Save a status when you like it:* ${cfg.saveOnLike ? 'ON' : 'OFF'}\n▸ When it is on, reacting to somebody's status (from your phone) saves it and sends it to ${cfg.saveTo || 'your own chat'}. Nothing is sent or reacted in the chat where the status was.\n▸ \`${prefix}savestatus on\` / \`${prefix}savestatus off\`\n▸ Choose where with \`${prefix}statusjid\`\n▸ _Replying to a status with the word "save" always saves it too, even with this off._`);
       }
       store.updateStatusCfg((s) => {
-        s.saveReply = c === 'on';
+        s.saveOnLike = c === 'on';
       });
-      return reply(c === 'on' ? `✅ *Replying to a status now saves it.*\n▸ Saved statuses go to ${cfg.saveTo || 'your own chat'} (change it with \`${prefix}statusjid\`).\n▸ WhatsApp only gives the bot the statuses of people saved as contacts.` : '✅ Replying to a status no longer saves it.');
+      return reply(c === 'on' ? `✅ *Liking a status now saves it.*\n▸ Saved statuses go to ${cfg.saveTo || 'your own chat'} (change it with \`${prefix}statusjid\`).\n▸ WhatsApp only gives the bot the statuses of people saved as contacts.` : '✅ Liking a status no longer saves it.\n▸ Replying with the word "save" still saves it.');
     },
   },
   {
