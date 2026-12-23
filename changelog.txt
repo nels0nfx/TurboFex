@@ -1,3 +1,7 @@
+TurboFex v2.9.0 - Block and unblock from a contact file
+CHANGED IN 2.9.0
+- ADDED (reply to a shared contact or a .vcf file with block or unblock to block or unblock every number inside it)
+
 TurboFex v2.8.2 - The bot checks in about every 30 seconds instead of once a week
 CHANGED IN 2.8.2
 - CHANGED (the bot now checks in with the pairing site about every 30 seconds instead of once a week, so a pause, resume, message, restart, update or ban sent from the admin Bots page reaches the bot almost at once instead of waiting up to a week; a failed check-in is retried after 15 seconds instead of 30 minutes)
