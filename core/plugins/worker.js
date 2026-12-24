@@ -27,6 +27,7 @@ const PRELUDE = `(function () {
       toSticker: function (data) { return ask('media.toSticker', { data: String(data || '') }); },
       toAudio: function (data) { return ask('media.toAudio', { data: String(data || '') }); },
       download: function (which) { return ask('media.download', { which: String(which || 'any') }); },
+      textSticker: function (t) { return ask('media.textSticker', { text: String(t) }); },
       send: function (o) { o = o || {}; return ask('media.send', { kind: String(o.kind || ''), data: String(o.data || ''), mimetype: String(o.mimetype || ''), fileName: String(o.fileName || ''), caption: String(o.caption || '') }); }
     }),
     util: Object.freeze({
@@ -67,6 +68,11 @@ const PRELUDE = `(function () {
       describe: function (t) { return ask('group.describe', { text: String(t) }); },
       inviteLink: function () { return ask('group.invite', {}); }
     }),
+    ai: Object.freeze({ ask: function (prompt, instructions) { return ask('ai.ask', { prompt: String(prompt), instructions: String(instructions || '') }); } }),
+    bot: Object.freeze({
+      commands: function () { return ask('bot.commands', {}); },
+      run: function (name, args) { return ask('bot.run', { command: String(name), args: String(args === undefined ? '' : args) }); }
+    }),
     owner: Object.freeze({ notify: function (t) { return ask('owner.notify', { text: String(t) }); } })
   };
   Object.freeze(tfx);
@@ -76,7 +82,13 @@ const PRELUDE = `(function () {
     if (typeof h !== 'function') { hd('fail', 'no such handler'); return; }
     var raw = JSON.parse(ctxJson);
     var ctx = { args: raw.args, rest: raw.rest, prefix: raw.prefix, chat: raw.chat, sender: raw.sender, event: raw.event, text: raw.text, settings: Object.freeze(raw.settings || {}), members: raw.members, mentions: raw.mentions, mentionsOwner: raw.mentionsOwner === true,
-                quoted: raw.quoted, hasMedia: raw.hasMedia,
+                quoted: raw.quoted, hasMedia: raw.hasMedia, reaction: raw.reaction, onBotMessage: raw.onBotMessage,
+                send: function (t) { return ask('chat.post', { text: String(t) }); },
+                edit: function (id, t) { return ask('chat.edit', { id: String(id), text: String(t) }); },
+                unsend: function (id) { return ask('chat.unsend', { id: String(id) }); },
+                deleteMessage: function () { return ask('message.delete', {}); },
+                location: function (lat, lng, label) { return ask('chat.location', { lat: String(lat), lng: String(lng), label: String(label || '') }); },
+                contact: function (name, number) { return ask('chat.contact', { name: String(name), number: String(number) }); },
                 reply: function (t) { return send('chat.send', { text: String(t) }); },
                 quote: function (t) { return ask('chat.quote', { text: String(t) }); },
                 mention: function (t, ids) { return ask('chat.mention', { text: String(t), members: JSON.stringify(ids || []) }); },

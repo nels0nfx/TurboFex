@@ -47,7 +47,14 @@ const BROKER_SHIMS = `
   const needle = "const { parentPort, workerData } = require('node:worker_threads');";
   if (!worker.includes(needle)) throw new Error('worker.js changed: update tools/build-playground.js');
   worker = worker.replace(needle, `const parentPort = { postMessage: (m) => self.postMessage(m), on: (_n, f) => { self.onmessage = (e) => f(e.data); } };\nconst workerData = { limits: ${JSON.stringify({ memoryBytes: DEFAULT_LIMITS.memoryBytes, stackBytes: DEFAULT_LIMITS.stackBytes, cpuMs: DEFAULT_LIMITS.cpuMs })} };`);
-  await esbuild.build({ stdin: { contents: worker, resolveDir: root, sourcefile: 'worker.js' }, bundle: true, platform: 'browser', format: 'iife', minify: true, target: 'es2020', external: ['fs', 'path', 'crypto'], outfile: path.join(out, 'playground-sandbox.js'), logLevel: 'error', legalComments: 'none' });
+  // the engine file travels inside the sandbox script: the site serves no separate .wasm file and its rules forbid fetching one
+  const engine = 'const QuickJS = await getQuickJS();';
+  const load = "const { getQuickJS } = require('quickjs-emscripten');";
+  if (!worker.includes(engine) || !worker.includes(load)) throw new Error('worker.js changed: update tools/build-playground.js');
+  const wasm = fs.readFileSync(require.resolve('@jitl/quickjs-wasmfile-release-sync/wasm')).toString('base64');
+  worker = worker.replace(load, "const { newVariant, newQuickJSWASMModuleFromVariant, RELEASE_SYNC } = require('quickjs-emscripten');")
+    .replace(engine, `const wasmBinary = Uint8Array.from(atob('${wasm}'), (ch) => ch.charCodeAt(0)).buffer;\n  const QuickJS = await newQuickJSWASMModuleFromVariant(newVariant(RELEASE_SYNC, { wasmBinary }));`);
+  await esbuild.build({ stdin: { contents: worker, resolveDir: root, sourcefile: 'worker.js' }, bundle: true, platform: 'browser', format: 'iife', minify: true, target: 'es2020', external: ['fs', 'path', 'crypto'], define: { 'import.meta.url': '"https://engine.invalid/x.js"' }, outfile: path.join(out, 'playground-sandbox.js'), logLevel: 'error', legalComments: 'none' });
   const brokerEntry = BROKER_SHIMS + "\nconst { Broker, BrokerError } = require('../core/plugins/broker');\nglobalThis.TFXBroker = { Broker, BrokerError };\n";
   await esbuild.build({ stdin: { contents: brokerEntry, resolveDir: __dirname, sourcefile: 'broker-entry.js' }, bundle: true, platform: 'browser', format: 'iife', minify: true, target: 'es2020', outfile: path.join(out, 'playground-broker.js'), logLevel: 'error', legalComments: 'none' });
   for (const f of ['playground-sandbox.js', 'playground-broker.js']) console.log('✅ ' + f + ' (' + Math.round(fs.statSync(path.join(out, f)).size / 1024) + ' KB)');

@@ -266,9 +266,9 @@ test('v1.3.7 files: only real pictures, stickers and safe documents are accepted
   assert.strictEqual(await go({ kind: 'document', data: b64(Buffer.from('MZ program')), mimetype: 'application/x-msdownload', fileName: 'a.exe' }), 'bad_file');
   assert.strictEqual(await go({ kind: 'document', data: b64(Buffer.from('a,b')), mimetype: 'text/csv', fileName: '../a.csv' }), 'bad_args');
   assert.strictEqual(await go({ kind: 'document', data: b64(Buffer.from([65, 0, 66])), mimetype: 'text/plain', fileName: 'a.txt' }), 'bad_file');
-  assert.strictEqual(await go({ kind: 'image', data: b64(Buffer.concat([PNG, Buffer.alloc(1024 * 1024)])) }), 'too_long');
+  assert.strictEqual(await go({ kind: 'image', data: b64(Buffer.concat([PNG, Buffer.alloc(4 * 1024 * 1024)])) }), 'too_long');
   assert.strictEqual(await go({ kind: 'image', data: '!!!' }), 'too_long');
-  assert.strictEqual(await go({ kind: 'video', data: b64(PNG) }), 'bad_args');
+  assert.strictEqual(await go({ kind: 'video', data: b64(PNG) }), 'bad_file');
   assert.strictEqual(await go({ kind: 'image', data: b64(PNG), caption: 'x'.repeat(1001) }), 'too_long');
   const d = made(); const r = []; for (let i = 0; i < 4; i++) r.push(await go({ kind: 'image', data: b64(PNG) }, d));
   assert.deepStrictEqual(r, ['ok', 'ok', 'ok', 'rate_limited']);

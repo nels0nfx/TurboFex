@@ -9,7 +9,7 @@ const code = async (p) => { try { await p; return 'resolved'; } catch (e) { retu
 const run = (host, c, extra, name = 'go') => host.call('command', name, { ...CTX, ...(c || {}) }, extra || {});
 
 test('the version and the new permissions and events are known', () => {
-  assert.strictEqual(require('../package.json').version, '2.9.0');
+  assert.strictEqual(require('../package.json').version, '2.9.2');
   for (const p of ['user.dm', 'group.members', 'media.read', 'group.invite']) assert.ok(manifestLib.PERMISSIONS.includes(p), p);
   assert.strictEqual(manifestLib.EVENTS['member.promote'], 'events.members');
   assert.strictEqual(manifestLib.EVENTS['member.demote'], 'events.members');
@@ -77,7 +77,7 @@ test('media.download returns base64 and refuses big files', async () => {
   await run(host, {}, { download: async (w) => ({ kind: 'image', buffer: buf, mimetype: 'image/png' }), send: async (t) => { out = t; } });
   assert.strictEqual(out, 'image:image/png:13:hello picture');
   const big = make("tfx.command('go', async () => { await tfx.media.download('any'); });", { permissions: ['media.read'] });
-  assert.match(await code(run(big.host, {}, { download: async () => ({ kind: 'image', buffer: Buffer.alloc(3 * 1024 * 1024) }) })), /^plugin_error/);
+  assert.match(await code(run(big.host, {}, { download: async () => ({ kind: 'image', buffer: Buffer.alloc(5 * 1024 * 1024) }) })), /^plugin_error/);
   const none = make("tfx.command('go', async (c) => { const m = await tfx.media.download('any'); await c.reply(String(m)); });", { permissions: ['chat.send', 'media.read'] });
   let s2; await run(none.host, {}, { download: async () => null, send: async (t) => { s2 = t; } });
   assert.strictEqual(s2, 'null');

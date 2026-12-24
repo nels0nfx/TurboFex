@@ -30,6 +30,9 @@ async function runOne(m, source, what, opts) {
     hash: (a, t) => require('node:crypto').createHash(a).update(t, 'utf8').digest('hex'),
     post: async (url, body) => { if (!live) { run.notices.push('network POST (pretend): ' + url); return { status: 200, text: '{"pretend":"answer from ' + String(url).slice(0, 60) + '"}' }; } const r = await require('../core/safefetch').post(url, body, 'application/json', { timeout: 5000, maxBytes: 256 * 1024 }); return { status: r.status, text: r.body.toString('utf8') }; },
     notifyOwner: async (t) => { run.notices.push('message to the owner: ' + t); },
+    textSticker: async () => { run.notices.push('text sticker (pretend)'); return Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBP'), Buffer.alloc(20)]); },
+    ai: async (p) => { run.notices.push('AI question (pretend): ' + String(p).slice(0, 80)); return 'pretend AI answer'; },
+    botCommands: () => [{ name: 'joke', description: 'a joke' }, { name: 'dice', description: 'roll a dice' }],
   };
   const host = new PluginHost({ id: m.id, manifest: m, source, grants: m.permissions.slice(), limits: {}, env, onDisabled: (why) => { run.error = 'the bot would switch this plugin off: ' + why; } });
   const who = opts.as || (what.who === 'owner' ? 'owner' : what.who === 'admin' ? 'admin' : 'member');
@@ -46,12 +49,17 @@ async function runOne(m, source, what, opts) {
     mention: async (t, ids) => { run.sends.push('(mentioning ' + ids.length + ') ' + String(t)); },
     presence: async (k) => { run.notices.push('would show "' + k + '"'); },
     poll: async (q, o) => { run.notices.push('poll (pretend): ' + q + ' [' + o.join(' / ') + ']'); },
+    post: async (c) => { if (c.delete) run.notices.push('removes its own message'); else if (c.location) run.notices.push('sends a location'); else if (c.contacts) run.notices.push('sends a contact'); else run.sends.push((c.edit ? '(edits) ' : '') + c.text); return { id: 'pretend' }; },
   };
   if (what.kind === 'command') Object.assign(extra, {
+    remove: async () => { run.group.push('would delete the message'); },
+    run: async (name, args) => { run.notices.push('runs the bot command (pretend): ' + name + (args ? ' ' + args : '')); },
     dm: async (t) => { run.notices.push('private message to the sender (pretend): ' + String(t).slice(0, 80)); },
     members: async () => [{ id: 'person-1', admin: true }, { id: 'person-2', admin: false }, { id: 'person-3', admin: false }],
     download: async () => { run.notices.push('media download (pretend, 4 bytes)'); return { kind: 'image', buffer: Buffer.from('test'), mimetype: 'image/png' }; }
   });
+  if (what.kind === 'event' && what.name === 'message') extra.remove = async () => { run.group.push('would delete the message'); };
+  if (what.kind === 'event' && what.name === 'reaction') { ctx.reaction = what.text && what.text !== 'hello' ? what.text : '👍'; ctx.onBotMessage = true; }
   try { await host.call(what.kind, what.name, ctx, extra); } catch (e) { run.error = run.error || (e.code || 'error') + (e.message && e.message !== e.code ? ': ' + e.message : ''); }
   if (host.broker.violations.length && !run.error) run.error = 'the bot refused something the plugin tried (' + [...new Set(host.broker.violations)].join(', ') + '). Is every permission it uses in the manifest?';
   host.stop();

@@ -1,3 +1,16 @@
+TurboFex v2.9.2 - Plugins can do much more
+CHANGED IN 2.9.2
+- NEW (plugins can send, edit and remove their own messages, share locations and contacts, send videos and GIFs, make text stickers and respond to reactions)
+- NEW (plugins can ask the AI, run harmless everyday commands such as lookups and games and delete a member's message in a group, only when you allow it)
+- IMPROVED (plugins can work with larger files)
+
+TurboFex v2.9.1 - Cleaner stickers
+CHANGED IN 2.9.1
+- FIXED (stickers made from videos and GIFs no longer have black gaps or black sides)
+- FIXED (photos taken sideways are no longer sideways, and animated picture files stay animated)
+- FIXED (see-through video stickers from Telegram no longer get a black background)
+- IMPROVED (black bars and empty margins are trimmed, so the picture fills more of the sticker without being stretched)
+
 TurboFex v2.9.0 - Block and unblock from a contact file
 CHANGED IN 2.9.0
 - ADDED (reply to a shared contact or a .vcf file with block or unblock to block or unblock every number inside it)

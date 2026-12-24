@@ -5,7 +5,7 @@ class BrokerError extends Error { constructor(code, msg) { super(msg || code); t
 
 const MAX_ARGS_CHARS = 100000;
 // Only plain text fields are accepted. Unknown fields (also "__proto__") are refused, not ignored.
-const MAX_MEDIA_ARGS_CHARS = 1500000;
+const MAX_MEDIA_ARGS_CHARS = 5700000;
 const parseArgs = (json, allowed, maxChars = MAX_ARGS_CHARS) => {
   if (typeof json !== 'string' || json.length > maxChars) throw new BrokerError('bad_args', 'arguments too large');
   let o;
@@ -24,7 +24,8 @@ const parseArgs = (json, allowed, maxChars = MAX_ARGS_CHARS) => {
 const DEFAULT_POLICY = {
   maxTextChars: 4000, sendsPerCall: 5, sendsPerMinute: 20, logsPerCall: 100, fetchesPerCall: 3, notifiesPerHour: 3, notifyChars: 500,
   fetchMs: 5000, fetchMaxChars: 256 * 1024, storageKeys: 200, storageBytes: 1024 * 1024, storageValueChars: 64 * 1024, strikeLimit: 5,
-  kicksPerCall: 3, kicksPerHour: 20, settingsPerHour: 6, adminOpsPerHour: 6, reactsPerCall: 1, reactsPerMinute: 10, mediaPerCall: 3, mediaPerMinute: 6, convertsPerCall: 2, convertsPerMinute: 6, convertMs: 4000, mediaBytes: 1024 * 1024, postsPerMinute: 10, postBodyChars: 64 * 1024, pollsPerHour: 6, typingPerMinute: 20, dmsPerCall: 1, dmsPerHour: 10, downloadsPerCall: 1, downloadsPerMinute: 6, downloadBytes: 2 * 1024 * 1024, memberCalls: 2, mentionMax: 10, hashChars: 100000, fetchBytesMax: 1024 * 1024, captionChars: 1000,
+  kicksPerCall: 3, kicksPerHour: 20, settingsPerHour: 6, adminOpsPerHour: 6, reactsPerCall: 1, reactsPerMinute: 10, mediaPerCall: 3, mediaPerMinute: 6, convertsPerCall: 2, convertsPerMinute: 6, convertMs: 30000, mediaBytes: 4 * 1024 * 1024, postsPerMinute: 10, postBodyChars: 64 * 1024, pollsPerHour: 6, typingPerMinute: 20, dmsPerCall: 1, dmsPerHour: 10, downloadsPerCall: 1, downloadsPerMinute: 6, downloadBytes: 4 * 1024 * 1024, memberCalls: 2, mentionMax: 10, hashChars: 100000, fetchBytesMax: 1024 * 1024, captionChars: 1000,
+  editsPerMinute: 20, sentKept: 50, deletesPerCall: 1, deletesPerMinute: 10, aiPerCall: 1, aiPerMinute: 5, aiPerHour: 30, aiPromptChars: 2000, aiAnswerChars: 3000, aiMs: 45000, runsPerCall: 3, runsPerMinute: 10,
 };
 
 // What a file really is, judged by its first bytes (never by its name or by what the plugin says it is)
@@ -49,6 +50,13 @@ function sniffAudio(b) {
   return null;
 }
 
+// MP4 (and other ISO files with a video brand) or WebM
+function sniffVideo(b) {
+  if (b.length > 12 && b.toString('latin1', 4, 8) === 'ftyp') return 'video/mp4';
+  if (b.length > 4 && b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return 'video/webm';
+  return null;
+}
+
 // a short stable name for a chat's notes (two 32-bit FNV-1a runs, no Node modules so this file also runs in a browser)
 function shortHash(t) {
   let a = 0x811c9dc5, b = 0x01000193 ^ 0x9e3779b9;
@@ -64,7 +72,7 @@ class Broker {
     this.sendTimes = []; this.notifyTimes = []; this.strikes = 0; this.violations = [];
     this.storage = env.storage || new Map();
   }
-  newCall(ctx, extra) { return { ctx: ctx || {}, send: extra && extra.send, sendMedia: extra && extra.sendMedia, react: extra && extra.react, quote: extra && extra.quote, mention: extra && extra.mention, presence: extra && extra.presence, poll: extra && extra.poll, dm: extra && extra.dm, members: extra && extra.members, download: extra && extra.download, dms: 0, downloads: 0, memberCalls: 0, manage: extra && extra.manage, kicks: 0, reacts: 0, adminOps: 0, groupInfo: extra && extra.groupInfo, media: 0, converts: 0, sends: 0, logs: 0, fetches: 0, pending: [] }; }
+  newCall(ctx, extra) { return { ctx: ctx || {}, send: extra && extra.send, sendMedia: extra && extra.sendMedia, react: extra && extra.react, quote: extra && extra.quote, mention: extra && extra.mention, presence: extra && extra.presence, poll: extra && extra.poll, dm: extra && extra.dm, members: extra && extra.members, download: extra && extra.download, post: extra && extra.post, remove: extra && extra.remove, run: extra && extra.run, dms: 0, downloads: 0, deletes: 0, asks: 0, runs: 0, memberCalls: 0, manage: extra && extra.manage, kicks: 0, reacts: 0, adminOps: 0, groupInfo: extra && extra.groupInfo, media: 0, converts: 0, sends: 0, logs: 0, fetches: 0, pending: [] }; }
   deny(code, msg) { this.strikes++; this.violations.push(code); if (this.violations.length > 100) this.violations.shift(); throw new BrokerError(code, msg); }
   need(perm) {
     if (!(this.manifest.permissions || []).includes(perm)) this.deny('not_declared', perm + ' is not in the manifest');
@@ -104,6 +112,16 @@ class Broker {
         case 'group.describe': this.need('group.manage'); return await this.manageDescribe(parseArgs(argsJson, ['text']), st);
         case 'group.invite': this.need('group.invite'); parseArgs(argsJson, []); return await this.manageInvite(st);
         case 'media.download': this.need('media.read'); return await this.download(parseArgs(argsJson, ['which']), st);
+        case 'media.textSticker': this.need('media.convert'); return await this.textSticker(parseArgs(argsJson, ['text']), st);
+        case 'chat.post': this.need('chat.send'); return await this.postText(parseArgs(argsJson, ['text']), st);
+        case 'chat.edit': this.need('chat.send'); return await this.change(parseArgs(argsJson, ['id', 'text']), st);
+        case 'chat.unsend': this.need('chat.send'); return await this.change(parseArgs(argsJson, ['id']), st);
+        case 'chat.location': this.need('chat.send'); return await this.location(parseArgs(argsJson, ['lat', 'lng', 'label']), st);
+        case 'chat.contact': this.need('chat.send'); return await this.contact(parseArgs(argsJson, ['name', 'number']), st);
+        case 'message.delete': this.need('group.moderate'); parseArgs(argsJson, []); return await this.removeMessage(st);
+        case 'ai.ask': this.need('ai.use'); return await this.ai(parseArgs(argsJson, ['prompt', 'instructions']), st);
+        case 'bot.commands': this.need('bot.commands'); parseArgs(argsJson, []); return this.botCommands();
+        case 'bot.run': this.need('bot.commands'); return await this.botRun(parseArgs(argsJson, ['command', 'args']), st);
         case 'owner.notify': this.need('owner.notify'); return await this.notify(parseArgs(argsJson, ['text']));
         default: this.deny('unknown_api', 'no such call');
       }
@@ -169,7 +187,7 @@ class Broker {
     if (!/^[A-Za-z0-9+/]+={0,2}$/.test(a.data) || a.data.length > Math.ceil(this.p.mediaBytes / 3) * 4 + 4) throw new BrokerError('too_long', 'file not allowed');
     const buf = Buffer.from(a.data, 'base64');
     if (!buf.length || buf.length > this.p.mediaBytes) throw new BrokerError('too_long', 'file size not allowed');
-    if (what === 'sticker') { const k = sniff(buf); if (!(k && k.image)) throw new BrokerError('bad_file', 'not a picture'); }
+    if (what === 'sticker') { const k = sniff(buf); if (!(k && k.image) && !sniffVideo(buf)) throw new BrokerError('bad_file', 'not a picture or video'); }
     else if (!sniffAudio(buf)) throw new BrokerError('bad_file', 'not an audio file');
     if (++st.converts > this.p.convertsPerCall) throw new BrokerError('rate_limited', 'too many conversions in one call');
     const t = this.now(); this.convertTimes = (this.convertTimes || []).filter((x) => t - x < 60000);
@@ -184,13 +202,17 @@ class Broker {
   }
   async media(a, st) {
     if (!st.ctx.chat) this.deny('not_allowed', 'there is no chat to answer in');
-    if (!['image', 'sticker', 'document', 'audio'].includes(a.kind)) throw new BrokerError('bad_args', 'unknown kind');
+    if (!['image', 'sticker', 'document', 'audio', 'video', 'gif'].includes(a.kind)) throw new BrokerError('bad_args', 'unknown kind');
     if (a.caption.length > this.p.captionChars) throw new BrokerError('too_long', 'caption too long');
     if (!/^[A-Za-z0-9+/]+={0,2}$/.test(a.data) || a.data.length > Math.ceil(this.p.mediaBytes / 3) * 4 + 4) throw new BrokerError('too_long', 'file not allowed');
     const buf = Buffer.from(a.data, 'base64');
     if (!buf.length || buf.length > this.p.mediaBytes) throw new BrokerError('too_long', 'file size not allowed');
     const kind = sniff(buf);
     let mime = kind && kind.mime; let name = '';
+    if (a.kind === 'video' || a.kind === 'gif') {
+      mime = sniffVideo(buf) || (a.kind === 'gif' && kind && kind.mime === 'image/gif' ? 'image/gif' : null);
+      if (!mime) throw new BrokerError('bad_file', 'not a video (MP4 or WebM, or a GIF file for kind gif)');
+    }
     if (a.kind === 'image' && !(kind && kind.image)) throw new BrokerError('bad_file', 'not a picture');
     if (a.kind === 'audio') { mime = sniffAudio(buf); if (!mime) throw new BrokerError('bad_file', 'not an audio file'); }
     if (a.kind === 'sticker' && !(kind && kind.mime === 'image/webp')) throw new BrokerError('bad_file', 'a sticker must be a WebP picture');
@@ -348,6 +370,96 @@ class Broker {
     const buf = Buffer.from(r.buffer || []);
     if (!buf.length || buf.length > this.p.downloadBytes) throw new BrokerError('too_long', 'the file is too big (up to ' + Math.floor(this.p.downloadBytes / 1048576) + ' MB)');
     return JSON.stringify({ kind: String(r.kind), mimetype: String(r.mimetype || '').slice(0, 80), size: buf.length, base64: buf.toString('base64') });
+  }
+  // ---- Plugin API 1.2 (bot 2.9.2)
+  perMinute(key, max, msg) {
+    const t = this.now(); const a = (this[key] || []).filter((x) => t - x < 60000);
+    if (a.length >= max) throw new BrokerError('rate_limited', msg);
+    a.push(t); this[key] = a;
+  }
+  waitFor(job, ms, code) { let timer; return Promise.race([job, new Promise((_, rej) => { timer = setTimeout(() => rej(new BrokerError(code, 'took too long')), ms); if (timer.unref) timer.unref(); })]).finally(() => clearTimeout(timer)); }
+  // a message the plugin can change later: it gets a plain number, never the real message key
+  async postText(a, st) {
+    if (!st.post) this.deny('not_allowed', 'messages cannot be sent here');
+    this.countSend(st, a.text);
+    const key = await st.post({ text: a.text });
+    this.sent = this.sent || new Map(); this.sentSeq = (this.sentSeq || 0) + 1;
+    const id = 'm' + this.sentSeq;
+    this.sent.set(id, { key, chat: st.ctx.chat.id });
+    if (this.sent.size > this.p.sentKept) this.sent.delete(this.sent.keys().next().value);
+    return JSON.stringify(id);
+  }
+  // only a message this plugin sent, and only in the chat it was sent to
+  async change(a, st) {
+    const m = this.sent && this.sent.get(a.id);
+    if (!m || !st.post || !st.ctx.chat || m.chat !== st.ctx.chat.id || !m.key) throw new BrokerError('not_allowed', 'that message cannot be changed');
+    const edit = a.text !== undefined;
+    if (edit && (!a.text.length || a.text.length > this.p.maxTextChars)) throw new BrokerError('too_long', 'message size not allowed');
+    this.perMinute('editTimes', this.p.editsPerMinute, 'too many changes per minute');
+    await st.post(edit ? { text: a.text, edit: m.key } : { delete: m.key });
+    if (!edit) this.sent.delete(a.id);
+    return 'null';
+  }
+  async location(a, st) {
+    const lat = Number(a.lat), lng = Number(a.lng);
+    if (!a.lat.trim() || !a.lng.trim() || !(Math.abs(lat) <= 90) || !(Math.abs(lng) <= 180)) throw new BrokerError('bad_args', 'latitude is -90 to 90, longitude -180 to 180');
+    if (a.label.length > 100) throw new BrokerError('too_long', 'label too long');
+    if (!st.post) this.deny('not_allowed', 'a location cannot be sent here');
+    this.countSend(st, a.label || 'location');
+    await st.post({ location: { degreesLatitude: lat, degreesLongitude: lng, name: a.label || undefined } });
+    return 'null';
+  }
+  async contact(a, st) {
+    const name = a.name.replace(/[\u0000-\u001f\u007f;\\]/g, ' ').trim(); const number = a.number.replace(/[\s()+-]/g, '');
+    if (!name || name.length > 60 || !/^\d{7,15}$/.test(number)) throw new BrokerError('bad_args', 'a name (up to 60) and a number with its country code');
+    if (!st.post) this.deny('not_allowed', 'a contact cannot be sent here');
+    this.countSend(st, name);
+    const vcard = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:' + name, 'TEL;type=CELL;waid=' + number + ':+' + number, 'END:VCARD'].join('\n');
+    await st.post({ contacts: { displayName: name, contacts: [{ vcard }] } });
+    return 'null';
+  }
+  // the message that triggered this call (the bot checks admin rights and protects the owner and admins)
+  async removeMessage(st) {
+    if (!st.remove) throw new BrokerError('not_allowed', 'there is no message to delete here');
+    if (++st.deletes > this.p.deletesPerCall) throw new BrokerError('rate_limited', 'one message per call');
+    this.perMinute('deleteTimes', this.p.deletesPerMinute, 'too many deletions per minute');
+    await st.remove(); return 'null';
+  }
+  async textSticker(a, st) {
+    const text = a.text.trim();
+    if (!text || text.length > 120) throw new BrokerError('too_long', 'a text sticker is 1 to 120 characters');
+    if (++st.converts > this.p.convertsPerCall) throw new BrokerError('rate_limited', 'too many conversions in one call');
+    this.perMinute('convertTimes', this.p.convertsPerMinute, 'too many conversions per minute');
+    if (!this.env.textSticker) throw new BrokerError('not_allowed', 'text stickers are not available');
+    let out;
+    try { out = Buffer.from(await this.waitFor(this.env.textSticker(text), this.p.convertMs, 'convert_timeout')); }
+    catch (e) { if (e instanceof BrokerError) throw e; throw new BrokerError('convert_failed', 'could not make the sticker'); }
+    return JSON.stringify(out.toString('base64'));
+  }
+  async ai(a, st) {
+    if (!a.prompt.trim() || a.prompt.length > this.p.aiPromptChars || a.instructions.length > this.p.aiPromptChars) throw new BrokerError('too_long', 'the question is empty or too long');
+    if (++st.asks > this.p.aiPerCall) throw new BrokerError('rate_limited', 'one question per call');
+    this.perMinute('aiTimes', this.p.aiPerMinute, 'too many questions per minute');
+    const t = this.now(); this.aiHour = (this.aiHour || []).filter((x) => t - x < 3600000);
+    if (this.aiHour.length >= this.p.aiPerHour) throw new BrokerError('rate_limited', 'too many questions this hour');
+    this.aiHour.push(t);
+    if (!this.env.ai) throw new BrokerError('not_allowed', 'the AI is not available');
+    let out;
+    try { out = await this.waitFor(this.env.ai(a.prompt, a.instructions), this.p.aiMs, 'ai_timeout'); }
+    catch (e) { if (e instanceof BrokerError) throw e; throw new BrokerError('ai_failed', 'the AI did not answer'); }
+    return JSON.stringify(String(out).slice(0, this.p.aiAnswerChars));
+  }
+  botCommands() {
+    if (!this.env.botCommands) throw new BrokerError('not_allowed', 'the command list is not available');
+    return JSON.stringify(this.env.botCommands());
+  }
+  // a command of the bot, run as an ordinary chat member would run it (the bot enforces that, not the plugin)
+  async botRun(a, st) {
+    if (!st.run) throw new BrokerError('not_allowed', 'only inside a command');
+    if (!/^[^\s]{1,30}$/.test(a.command) || a.args.length > this.p.maxTextChars) throw new BrokerError('bad_args', 'bad command');
+    if (++st.runs > this.p.runsPerCall) throw new BrokerError('rate_limited', 'too many commands in one call');
+    this.perMinute('runTimes', this.p.runsPerMinute, 'too many commands per minute');
+    await st.run(a.command, a.args); return 'null';
   }
   async notify(a) {
     if (!a.text.length || a.text.length > this.p.notifyChars) throw new BrokerError('too_long', 'message size not allowed');

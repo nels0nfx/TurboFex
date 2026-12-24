@@ -226,6 +226,16 @@ async function handleMessageInner(sock, msg) {
     if (!isCommandText(text, prefix, (w) => isKnownCommand(w, jid))) return;
   }
 
+  // plugins that listen to reactions (only when the owner turned plugins on)
+  const reaction = msg.message && msg.message.reactionMessage;
+  if (reaction && isGroup && !synthetic && !msg.key.fromMe) {
+    try {
+      require('../core/plugins').emit('reaction', { sock, jid, reaction: reaction.text || '', senderJid: msg.key.participant, pushName: msg.pushName, key: reaction.key, onBotMessage: !!(reaction.key && reaction.key.fromMe) });
+    } catch (err) {
+      // a plugin problem never stops a message
+    }
+  }
+
   // private message blocker: strangers who write to the bot in private are told (or blocked); the owner and sudo users are never affected
   if (!isGroup && !synthetic && !msg.key.fromMe && jid !== 'status@broadcast' && store.getAuto('pm', 'off') !== 'off') {
     const r = await roles();
