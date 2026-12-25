@@ -21,6 +21,7 @@ const cmdreact = require('./cmdreact');
 const { withTimeout } = require('./timeout');
 const watermark = require('./watermark');
 const fmt = require('./format');
+const fonts = require('../core/fonts');
 const plainStyle = require('./plain');
 const ratelimit = require('./ratelimit');
 const stats = require('./stats');
@@ -477,6 +478,11 @@ async function handleMessageInner(sock, msg) {
       if (styled && typeof content?.text === 'string' && !content.edit) content = { ...content, text: fmt.format(i18n.translate(content.text, groupLang || undefined, prefix), (n) => !!prefix && !!cmdnames.lookup(n, cmdLang, commands), prefix, styled) };
       // the plain look is for the bot's own words: a command whose reply IS the content (a joke, a translation) is only touched when it is a bot message
       if (typeof content?.text === 'string' && !content.edit && (styled === 'full' || (styled && fmt.isSystem(content.text)))) content = { ...content, text: plainStyle.out(content.text) };
+      // the owner's letter style (font command). Replies that ARE the content (to copy or forward) are never restyled.
+      const font = store.getFont();
+      if (font && styled === 'full' && !fonts.PLAIN_REPLIES.has(cmd.name)) {
+        for (const key of ['text', 'caption']) if (typeof content?.[key] === 'string') content = { ...content, [key]: fonts.apply(content[key], font, prefix) };
+      }
       const sent = sock.sendMessage(to, mark ? watermark.mark(content, mark) : content, opts);
       pending.add(sent);
       Promise.resolve(sent).then((m) => { if (m?.key?.id && !cleanup.keeps(content) && to === jid) answers.push(m.key); }).catch(() => {}).finally(() => pending.delete(sent));

@@ -1,3 +1,7 @@
+TurboFex v2.9.4 - 15 text styles
+CHANGED IN 2.9.4
+- NEW (choose from 15 letter styles for the way the bot writes its replies and menu, with the font command; links, commands, tags and numbers stay normal)
+
 TurboFex v2.9.3 - Full square stickers
 CHANGED IN 2.9.3
 - CHANGED (stickers from tall or wide photos and videos now fill the square: tall ones keep the top, wide ones keep the middle)
