@@ -1,3 +1,8 @@
+TurboFex v2.9.3 - Full square stickers
+CHANGED IN 2.9.3
+- CHANGED (stickers from tall or wide photos and videos now fill the square: tall ones keep the top, wide ones keep the middle)
+- NEW (add full to the sticker command to keep the whole picture)
+
 TurboFex v2.9.2 - Plugins can do much more
 CHANGED IN 2.9.2
 - NEW (plugins can send, edit and remove their own messages, share locations and contacts, send videos and GIFs, make text stickers and respond to reactions)

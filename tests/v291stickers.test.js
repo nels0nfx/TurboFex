@@ -17,6 +17,7 @@ const skip = sharp && have ? false : 'sharp or ffmpeg is not installed here';
 const RED = { r: 220, g: 40, b: 40, alpha: 1 };
 const BLACK = { r: 0, g: 0, b: 0, alpha: 1 };
 const CLEAR = { r: 0, g: 0, b: 0, alpha: 0 };
+const FULL = { full: true }; // the whole picture, not cut to a square
 // a picture of size w x h in colour bg, with a box of iw x ih in colour fg in the middle
 const picture = (w, h, fg, iw, ih, bg = fg) => sharp({ create: { width: w, height: h, channels: 4, background: bg } })
   .composite([{ input: { create: { width: iw, height: ih, channels: 4, background: fg } } }]);
@@ -60,16 +61,16 @@ async function expect(webp, w, h, what) {
   }
 }
 
-test('pictures keep their shape, with see-through space around them', { skip }, async () => {
-  await expect(await media.toSticker('image', await picture(600, 600, RED, 600, 600).png().toBuffer()), 512, 512, 'square');
-  await expect(await media.toSticker('image', await picture(400, 800, RED, 400, 800).jpeg().toBuffer()), 256, 512, 'portrait');
-  await expect(await media.toSticker('image', await picture(800, 400, RED, 800, 400).jpeg().toBuffer()), 512, 256, 'landscape');
+test('with "full", pictures keep their shape, with see-through space around them', { skip }, async () => {
+  await expect(await media.toSticker('image', await picture(600, 600, RED, 600, 600).png().toBuffer(), FULL), 512, 512, 'square');
+  await expect(await media.toSticker('image', await picture(400, 800, RED, 400, 800).jpeg().toBuffer(), FULL), 256, 512, 'portrait');
+  await expect(await media.toSticker('image', await picture(800, 400, RED, 800, 400).jpeg().toBuffer(), FULL), 512, 256, 'landscape');
   const turned = await picture(800, 400, RED, 800, 400).jpeg().withMetadata({ orientation: 6 }).toBuffer();
-  await expect(await media.toSticker('image', turned), 256, 512, 'a photo taken sideways');
+  await expect(await media.toSticker('image', turned, FULL), 256, 512, 'a photo taken sideways');
 });
 
 test('black bars and empty margins are trimmed, black drawings on see-through pictures stay', { skip }, async () => {
-  await expect(await media.toSticker('image', await picture(600, 800, RED, 600, 300, BLACK).jpeg().toBuffer()), 512, 256, 'letterbox');
+  await expect(await media.toSticker('image', await picture(600, 800, RED, 600, 300, BLACK).jpeg().toBuffer(), FULL), 512, 256, 'letterbox');
   await expect(await media.toSticker('image', await picture(800, 800, RED, 200, 100, CLEAR).png().toBuffer()), 512, 256, 'see-through margins');
   const art = await look(await media.toSticker('image', await picture(600, 600, BLACK, 300, 300, CLEAR).png().toBuffer()));
   assert.strictEqual(art.frames[0].black, 512 * 512, 'a black drawing is not trimmed away');
@@ -122,13 +123,25 @@ test('a see-through video with a moving shape leaves no trail', { skip }, async 
 });
 
 test('videos never get black padding or black sidebars', { skip }, async () => {
-  await expect(await media.toSticker('video', video('l.mp4', plain('640x360'))), 512, 288, 'landscape video');
-  await expect(await media.toSticker('video', video('p.mp4', plain('360x640'))), 288, 512, 'portrait video');
-  await expect(await media.toSticker('video', video('b.mp4', plain('640x360', ['-vf', 'pad=640:640:0:140:black']))), 512, 288, 'letterboxed video');
-  await expect(await media.toSticker('video', video('s.mp4', plain('360x480', ['-vf', 'setsar=16/9']))), 512, 384, 'video with non-square pixels');
+  await expect(await media.toSticker('video', video('l.mp4', plain('640x360')), FULL), 512, 288, 'landscape video');
+  await expect(await media.toSticker('video', video('p.mp4', plain('360x640')), FULL), 288, 512, 'portrait video');
+  await expect(await media.toSticker('video', video('b.mp4', plain('640x360', ['-vf', 'pad=640:640:0:140:black'])), FULL), 512, 288, 'letterboxed video');
+  await expect(await media.toSticker('video', video('s.mp4', plain('360x480', ['-vf', 'setsar=16/9'])), FULL), 512, 384, 'video with non-square pixels');
 });
 
 test('a see-through WebM (Telegram video sticker) stays see-through', { skip }, async () => {
   const webm = video('t.webm', ['-f', 'lavfi', '-i', 'color=c=red:size=320x180:rate=10:duration=1', '-vf', 'format=yuva420p,pad=320:320:0:70:color=black@0', '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p']);
   await expect(await media.toSticker('video', webm), 512, 288, 'WebM');
+});
+
+test('without "full", tall and wide pictures and videos fill the square; tall ones keep the top', { skip }, async () => {
+  await expect(await media.toSticker('image', await picture(400, 800, RED, 400, 800).jpeg().toBuffer()), 512, 512, 'portrait');
+  await expect(await media.toSticker('image', await picture(800, 400, RED, 800, 400).png().toBuffer()), 512, 512, 'landscape');
+  await expect(await media.toSticker('video', video('fp.mp4', plain('360x640'))), 512, 512, 'portrait video');
+  await expect(await media.toSticker('video', video('fl.mp4', plain('640x360'))), 512, 512, 'landscape video');
+  // a tall picture, green on top and red below: the green top survives
+  const tall = await sharp({ create: { width: 400, height: 800, channels: 4, background: RED } })
+    .composite([{ input: { create: { width: 400, height: 100, channels: 4, background: { r: 0, g: 200, b: 0, alpha: 1 } } }, left: 0, top: 0 }]).png().toBuffer();
+  const top = await sharp(await media.toSticker('image', tall)).ensureAlpha().raw().toBuffer();
+  assert.ok(top[1] > 150 && top[0] < 80, 'the top is kept');
 });
