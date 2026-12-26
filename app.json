@@ -21,6 +21,10 @@
       "description": "Your login for the bot. Get it on https://turbofex.duckdns.org (it looks like TFX-XXXX-XXXX-XXXX).",
       "required": true
     },
+    "DATABASE_URL": {
+      "description": "Optional. Your own database link (PostgreSQL, MySQL or MongoDB) so settings and login are not lost. See DATABASE.md.",
+      "required": false
+    },
     "BOT_PREFIX": {
       "description": "The symbol that starts every command, for example a dot. One to three characters.",
       "value": ".",

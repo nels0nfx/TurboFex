@@ -388,6 +388,7 @@ async function startWhatsApp() {
       startWatchdog(sock, alive);
       startLagWatch();
       sessionBackup.schedule(config.sessionDir); // daily login backup, monthly cleanup
+      require('./dbnotice').watch(sock); // external database: tells the owner it works, or why not
       const stable = setTimeout(() => {
         if (alive()) attempts = 0; // connected for a while: forget earlier failures
       }, 30000);

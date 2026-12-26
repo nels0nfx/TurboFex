@@ -52,8 +52,10 @@ function heapArgs(accounts = 1) {
 if (process.env.FLASH_CHILD === '1') {
   require('./core/legacyclean').run(__dirname); // after an update the old supervisor starts this new bot: the clean-up must run here too
   require('./core/integrity').enforce();
-  require('./core/boot')
-    .start()
+  // an external database (DATABASE_URL) puts the saved files back on an empty host BEFORE anything reads them
+  (process.env.DATABASE_URL ? require('./core/clouddb').start() : Promise.resolve())
+    .catch((err) => console.error('Database:', err.message))
+    .then(() => require('./core/boot').start())
     .catch((err) => {
       console.error('Could not start:', err);
       process.exit(1);

@@ -1,6 +1,6 @@
 {
   "name": "turbofex",
-  "version": "2.9.6",
+  "version": "2.9.7",
   "description": "TurboFex - multi-purpose WhatsApp (Baileys) bot by Nelson Fx",
   "main": "index.js",
   "scripts": {
@@ -20,6 +20,9 @@
   "license": "MIT",
   "optionalDependencies": {
     "@ffmpeg-installer/ffmpeg": "^1.1.0",
+    "mongodb": "6.21.0",
+    "mysql2": "3.15.3",
+    "pg": "8.23.1",
     "qrcode": "^1.5.4",
     "quickjs-emscripten": "0.32.0",
     "sharp": "0.35.6"

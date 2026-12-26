@@ -1,3 +1,8 @@
+TurboFex v2.9.7 - Your own database
+CHANGED IN 2.9.7
+- NEW (add your own database link and your settings and login are kept online: Supabase, Neon, MongoDB and MySQL work)
+- NEW (the daily tips also cover status delay, status like limit, rules for one contact and the monthly budget)
+
 TurboFex v2.9.6 - Big videos are saved
 CHANGED IN 2.9.6
 - FIXED (deleted videos and saved statuses that are big are no longer lost, up to 64 MB)

@@ -1,6 +1,6 @@
 <div align="center">
 
-# ⚡ TurboFex v2.9.6
+# ⚡ TurboFex v2.9.7
 
 **A multi-purpose WhatsApp bot (Baileys) that you deploy yourself: downloads, AI chat, tools, stickers, games, automation and group management.**
 
@@ -69,6 +69,8 @@ You need a WhatsApp number for the bot and a place where the bot can keep runnin
 
 TurboFex is plain Node.js (version 20 or newer). It runs on a phone, a VPS, a hosting panel, Docker, or a normal computer. Pick one and open its guide.
 Every guide ends the same way: paste your session ID in `session_id.txt` and start the bot.
+
+**Keep your settings and login if your host deletes files:** add your own database (Supabase, Neon, MongoDB or MySQL). See [DATABASE.md](DATABASE.md).
 
 <details>
 <summary><b>📱 Termux (Android phone)</b></summary>
