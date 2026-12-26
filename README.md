@@ -1,6 +1,6 @@
 <div align="center">
 
-# ⚡ TurboFex v2.9.4
+# ⚡ TurboFex v2.9.5
 
 **A multi-purpose WhatsApp bot (Baileys) that you deploy yourself: downloads, AI chat, tools, stickers, games, automation and group management.**
 

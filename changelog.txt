@@ -1,3 +1,8 @@
+TurboFex v2.9.5 - Daily feature tips
+CHANGED IN 2.9.5
+- NEW (once a day the bot tells you about three features you are not using yet, with a short description and how to turn each one on)
+- NEW (choose where the tips go with the tips command: your own chat, the chat you are in, a number or a group; you can also turn them off)
+
 TurboFex v2.9.4 - 15 text styles
 CHANGED IN 2.9.4
 - NEW (choose from 15 letter styles for the way the bot writes its replies and menu, with the font command; links, commands, tags and numbers stay normal)
