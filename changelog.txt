@@ -1,3 +1,8 @@
+TurboFex v2.9.6 - Big videos are saved
+CHANGED IN 2.9.6
+- FIXED (deleted videos and saved statuses that are big are no longer lost, up to 64 MB)
+- FIXED (when TikTok will not give a video, the bot says so plainly instead of showing a long error)
+
 TurboFex v2.9.5 - Daily feature tips
 CHANGED IN 2.9.5
 - NEW (once a day the bot tells you about three features you are not using yet, with a short description and how to turn each one on)

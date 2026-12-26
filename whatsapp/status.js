@@ -108,7 +108,7 @@ async function saveStatus(sock, msg, to, who) {
   const header = `📥 *Status saved*\n👤 From @${num(who)}\n🕒 ${clock.stamp(Date.now())}`;
   const mentions = who ? [who] : [];
   if (m.imageMessage || m.videoMessage || m.audioMessage) {
-    const buffer = await media.download(sock, msg);
+    const buffer = await media.download(sock, msg, media.KEEP_BYTES);
     if (m.imageMessage) return sock.sendMessage(to, { image: buffer, caption: `${header}${m.imageMessage.caption ? `\n\n${m.imageMessage.caption}` : ''}`, mentions });
     if (m.videoMessage) return sock.sendMessage(to, { video: buffer, caption: `${header}${m.videoMessage.caption ? `\n\n${m.videoMessage.caption}` : ''}`, mentions });
     await sock.sendMessage(to, { text: header, mentions });
