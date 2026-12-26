@@ -99,13 +99,13 @@ test('v1.8.5 view-once text: with autoviewonce off nothing is copied', async () 
   store.updateWatch('viewonce', (w) => { w.mode = 'all'; });
 });
 
-test('v1.8.5 view-once: a kind WhatsApp adds that the bot does not know is told in plain words (and never breaks anything)', async () => {
+test('v2.9.8 view-once: an envelope with nothing to open (another bot\'s buttons, a new kind) is not reported to the owner', async () => {
   sent.length = 0;
   watchers.early(sock, voMsg(MEMBER, { someBrandNewKindMessage: { thing: 1 } }));
   await settle();
-  const note = sent.map((x) => x.c.text || '').find((t) => /view-once message of a kind I cannot open yet/.test(t));
-  assert.ok(note, 'the owner is told');
-  assert.ok(!/someBrandNewKind/.test(note), 'in plain words, no internal names');
+  watchers.early(sock, voMsg(MEMBER, { interactiveMessage: { body: { text: 'menu' } } }));
+  await settle();
+  assert.strictEqual(sent.length, 0, 'nothing is sent');
 });
 
 // ------------------------------------------------------------------ vv on a view-once text

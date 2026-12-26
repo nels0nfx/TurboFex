@@ -1,3 +1,7 @@
+TurboFex v2.9.8 - No more false view-once warnings
+CHANGED IN 2.9.8
+- FIXED (the bot no longer warns about a view-once it cannot open when none arrived)
+
 TurboFex v2.9.7 - Your own database
 CHANGED IN 2.9.7
 - NEW (add your own database link and your settings and login are kept online: Supabase, Neon, MongoDB and MySQL work)
