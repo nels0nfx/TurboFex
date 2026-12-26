@@ -278,7 +278,7 @@ test('a picture the phone sent late is labelled Hidden, never View-once', async 
 
 // ------------------------------------------------------------ v1.1.3: group status report
 // ------------------------------------------------------------ v1.1.4
-test('a group status is deleted with a wrapped revoke (a plain delete does not remove it)', async () => {
+test('a group status is deleted with an unwrapped revoke that is marked as group status (a plain delete does not remove it)', async () => {
   const store = require('../whatsapp/store');
   const protect = require('../whatsapp/protect');
   const jid = '120369000000300009@g.us';
@@ -290,7 +290,9 @@ test('a group status is deleted with a wrapped revoke (a plain delete does not r
   const msg = { key: { remoteJid: jid, id: 'GS1', participant: sender }, message: { groupStatusMessageV2: { message: { imageMessage: {} } } } };
   await protect.runProtections({ sock, msg, jid, text: '', getRoles: async () => ({ isBotAdmin: true, isAdmin: false, isOwner: false }) });
   assert.strictEqual(relayed.length, 1);
-  const w = relayed[0].content.groupStatusMessageV2.message.protocolMessage;
+  assert.ok(!relayed[0].content.groupStatusMessageV2, 'not wrapped like a status post');
+  const w = relayed[0].content.protocolMessage;
+  assert.deepStrictEqual(relayed[0].opts.additionalNodes, [{ tag: 'meta', attrs: { is_group_status: 'true' } }]);
   assert.strictEqual(w.type, 0, 'a revoke');
   assert.strictEqual(w.key.id, 'GS1');
   assert.strictEqual(w.key.participant, sender);
