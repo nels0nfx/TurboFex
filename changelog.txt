@@ -1,3 +1,7 @@
+TurboFex v3.4.4 - About reports correctly
+CHANGED IN 3.4.4
+- FIXED (setbio and auto bio no longer report a failure when the About was changed)
+
 TurboFex v3.4.3 - About troubleshooting
 CHANGED IN 3.4.3
 - CHANGED (when the About is refused, setbio shows the full answer so it can be fixed)

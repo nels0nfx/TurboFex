@@ -20,6 +20,7 @@ test('about: anything but success is an error, and setbio says so', async () => 
   const said = [];
   await require('../commands/setbio').run({ sock: bad, rest: 'x', prefix: '.', reply: async (t) => { said.push(t); } });
   assert.match(said[0], /did not accept/);
+  assert.doesNotMatch(said[0], /nope/);
 });
 
 test('about: a timed text is tried when an endless one is refused', async () => {
@@ -32,4 +33,11 @@ test('about: a timed text is tried when an endless one is refused', async () => 
 
 test('about: a refusal carries what came back', async () => {
   await assert.rejects(setAbout(socket(reply({ data: { other: null } }), []), 'x'), (e) => e.message === 'empty answer' && /\[result\] \{"data":\{"other":null/.test(e.detail));
+});
+
+test('about: a binary answer that says SUCCESS is a success, sent once', async () => {
+  const sent = [];
+  const binary = { tag: 'iq', attrs: { type: 'result' }, content: [{ tag: 'result', attrs: {}, content: Buffer.concat([Buffer.from([0, 14]), Buffer.from('SUCCESS'), Buffer.from([0xff, 0xfe])]) }] };
+  assert.strictEqual(await setAbout(socket(binary, sent), 'test'), -1);
+  assert.strictEqual(sent.length, 1);
 });
