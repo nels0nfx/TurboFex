@@ -1,3 +1,7 @@
+TurboFex v3.4.6 - Auto bio every 10 minutes
+CHANGED IN 3.4.6
+- CHANGED (auto bio changes at most every 10 minutes)
+
 TurboFex v3.4.5 - About shows in chats again
 CHANGED IN 3.4.5
 - FIXED (your About shows at the top of chats again)
