@@ -25,7 +25,7 @@ const set = (values) => owner.HANDLERS['owner.set']({ set: values }, env);
 
 test('the form is offered with all sections, and every value fits its own limits', async () => {
   const s = await owner.snapshot(env);
-  assert.deepStrictEqual(s.manifest.modules.map((m) => m.id), ['status', 'chatbot', 'behaviour', 'privacy', 'people', 'replies', 'look', 'reminders']);
+  assert.deepStrictEqual(s.manifest.modules.map((m) => m.id), ['status', 'chatbot', 'behaviour', 'privacy', 'people', 'replies', 'look', 'reminders', 'auto', 'sched', 'myrem']);
   for (const m of s.manifest.modules) { assert.ok(m.fields.length <= 20, m.id); for (const f of m.fields) { assert.ok(/^[A-Za-z]{1,24}$/.test(f.key), f.key); assert.ok(f.label.length <= 40, f.label); assert.ok(!f.hint || f.hint.length <= 140, f.key); for (const o of f.options || []) assert.ok(/^[a-z0-9]{1,16}$/.test(o), o); } }
   assert.deepStrictEqual(s.values.blocked, ['2347011111111']);
 });
