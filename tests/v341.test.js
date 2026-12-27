@@ -29,3 +29,7 @@ test('about: a timed text is tried when an endless one is refused', async () => 
   assert.strictEqual(await setAbout(sock, 'x'), 86400);
   assert.strictEqual(sent.length, 2);
 });
+
+test('about: a refusal carries what came back', async () => {
+  await assert.rejects(setAbout(socket(reply({ data: { other: null } }), []), 'x'), (e) => e.message === 'empty answer' && /\[result\] \{"data":\{"other":null/.test(e.detail));
+});
