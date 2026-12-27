@@ -5,6 +5,7 @@ const cookiejar = require('../core/cookiejar');
 const fs = require('fs');
 const path = require('path');
 const { DATA } = require('../core/paths');
+const videoprep = require('../whatsapp/videoprep');
 
 // true when the owner saved a login (cookies) for X: a post X shows only to logged-in people is then tried with that login
 const hasXLogin = () => {
@@ -33,14 +34,14 @@ module.exports = {
         if (x.kind === 'image') return sock.sendMessage(jid, { image: x.buffer, caption }, { quoted: msg });
         // WhatsApp plays videos up to about 64 MB inline; a bigger one is sent as a file so it still arrives
         if (x.buffer.length > 64 * 1024 * 1024) return sock.sendMessage(jid, { document: x.buffer, mimetype: 'video/mp4', fileName: 'video.mp4', caption }, { quoted: msg });
-        return sock.sendMessage(jid, { video: x.buffer, mimetype: 'video/mp4', gifPlayback: !!x.gif, caption }, { quoted: msg });
+        return sock.sendMessage(jid, { ...(await videoprep.prepare(x.buffer)), mimetype: 'video/mp4', gifPlayback: !!x.gif, caption }, { quoted: msg });
       }
       if (['missing', 'nomedia', 'big', 'link'].includes(x.why) && !(x.why === 'missing' && hasXLogin())) return reply(xmedia.WHY[x.why]);
     }
     try {
       const v = await downloadVideo(rest, { login: loginFor(isOwner) });
       const caption = [`🎬 *${v.title || 'Video'}*`, v.artist && `👤 ${v.artist}`, v.duration && `⏱️ ${v.duration}`].filter(Boolean).join('\n');
-      if (v.ext === '.mp4') return await sock.sendMessage(jid, { video: v.buffer, mimetype: 'video/mp4', caption }, { quoted: msg });
+      if (v.ext === '.mp4') return await sock.sendMessage(jid, { ...(await videoprep.prepare(v.buffer)), mimetype: 'video/mp4', caption }, { quoted: msg });
       // another format: sent as a file so it still reaches the person
       return await sock.sendMessage(jid, { document: v.buffer, mimetype: v.mimetype, fileName: `${(v.title || 'video').slice(0, 60)}${v.ext}`, caption }, { quoted: msg });
     } catch (err) {

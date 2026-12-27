@@ -2,6 +2,7 @@
 const ytdlp = require('../core/ytdlp');
 const links = require('../core/linkkinds');
 const { getQuoted, quotedText } = require('../whatsapp/utils');
+const videoprep = require('../whatsapp/videoprep');
 
 module.exports = {
   name: 'ig',
@@ -19,7 +20,7 @@ module.exports = {
     try {
       const v = await ytdlp.downloadVideo(link, { login: ytdlp.loginFor(isOwner) });
       const caption = [`📸 *${(v.title || 'Instagram').slice(0, 100)}*`, v.artist && `👤 ${v.artist}`].filter(Boolean).join('\n');
-      if (v.ext === '.mp4') return await sock.sendMessage(jid, { video: v.buffer, mimetype: 'video/mp4', caption }, { quoted: msg });
+      if (v.ext === '.mp4') return await sock.sendMessage(jid, { ...(await videoprep.prepare(v.buffer)), mimetype: 'video/mp4', caption }, { quoted: msg });
       return await sock.sendMessage(jid, { document: v.buffer, mimetype: v.mimetype, fileName: `instagram${v.ext}`, caption }, { quoted: msg });
     } catch (err) {
       console.error('ig failed:', err.message);

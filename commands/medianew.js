@@ -4,6 +4,7 @@ const web = require('../core/web');
 const safefetch = require('../core/safefetch');
 const { downloadAudio, downloadVideo, youtubeId, explain } = require('../core/ytdlp');
 const { getQuoted, quotedText } = require('../whatsapp/utils');
+const videoprep = require('../whatsapp/videoprep');
 
 const dl = { category: 'download', slow: true, weight: 'medium', needs: [] };
 const mm = { category: 'media', slow: true, needs: [] };
@@ -129,7 +130,7 @@ module.exports = [
       try {
         const v = await downloadVideo(link);
         const caption = `📌 *${v.title || 'Pinterest'}*`;
-        if (v.ext === '.mp4') return await sock.sendMessage(jid, { video: v.buffer, mimetype: 'video/mp4', caption }, { quoted: msg });
+        if (v.ext === '.mp4') return await sock.sendMessage(jid, { ...(await videoprep.prepare(v.buffer)), mimetype: 'video/mp4', caption }, { quoted: msg });
         return await sock.sendMessage(jid, { document: v.buffer, mimetype: v.mimetype, fileName: `pin${v.ext}`, caption }, { quoted: msg });
       } catch (err) {
         // a pin with only a picture: the picture of the page is sent in full size

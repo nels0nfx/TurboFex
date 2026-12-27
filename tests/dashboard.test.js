@@ -271,7 +271,7 @@ test('the loop: polls, runs a signed command and reports it; a 401 forgets every
   await new Promise((r) => setTimeout(r, 150));
   dash.stop();
   assert.strictEqual(calls[0][0], '/api/bot/poll');
-  assert.deepStrictEqual(Object.keys(calls[0][1]).sort(), ['cfg', 'mem', 'mode', 'node', 'plat', 'remote', 'up', 'v']);
+  assert.deepStrictEqual(Object.keys(calls[0][1]).sort(), ['cfg', 'db', 'mem', 'mode', 'node', 'plat', 'remote', 'up', 'v']);
   assert.strictEqual(calls[1][0], '/api/bot/result'); assert.strictEqual(calls[1][1].ok, true); assert.strictEqual(calls[1][1].id, JSON.parse(first.p).i);
   assert.ok(!JSON.stringify(calls).match(/ownerNumber|session|creds|password/i), 'no login or private data is sent');
   // a changed site key: nothing runs

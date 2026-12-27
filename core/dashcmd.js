@@ -123,6 +123,19 @@ const HANDLERS = {
   ...require('./dashbackup').HANDLERS,
   ...require('./dashplugins').HANDLERS,
   ...require('./dashadmins').HANDLERS,
+  async 'db.save'() {
+    const cloud = require('./clouddb');
+    const s = cloud.status();
+    if (!s.configured) return { ok: false, error: 'No database has been added to this bot yet.' };
+    if (!s.on) return { ok: false, error: 'Saving is off. Fix the database problem, then restart the bot.' };
+    let timer;
+    const slow = new Promise((r) => { timer = setTimeout(() => r('slow'), 45000); });
+    const done = await Promise.race([cloud.save(), slow]);
+    clearTimeout(timer);
+    if (done === 'slow') return { ok: false, error: 'Still saving. Look at the database card again in a minute.' };
+    const after = cloud.status();
+    return after.problem ? { ok: false, error: after.problem } : { ok: true, data: {} };
+  },
   async 'signin.code'(a, env) {
     if (!/^\d{6}$/.test(String(a.code || ''))) return { ok: false, error: 'Bad code.' };
     if (a.to !== undefined) {   // the code is for an invited group admin: only to a number the owner invited

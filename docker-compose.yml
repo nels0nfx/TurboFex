@@ -2,6 +2,7 @@
 #   SESSION_ID=TFX-K7M2-9QXA-4BNP
 #   TIMEZONE=Africa/Lagos
 #   BOT_PREFIX=.
+#   DATABASE_URL='postgresql://...'  (optional, see DATABASE.md)
 #   ACCOUNTS=main,shop            (only when you want several accounts; see "Several accounts" in README.md)
 #   SESSION_ID_SHOP=TFX-....      (the session ID of the account called shop)
 services:
@@ -16,6 +17,9 @@ services:
       ACCOUNTS: "${ACCOUNTS:-}"
       SESSION_ID_SHOP: "${SESSION_ID_SHOP:-}"
       SESSION_ID_TWO: "${SESSION_ID_TWO:-}"
+      DATABASE_URL: "${DATABASE_URL:-}"       # optional, see DATABASE.md
+      DATABASE_SECRET: "${DATABASE_SECRET:-}"
+      DATABASE_ID: "${DATABASE_ID:-}"
     volumes:        # the login and the settings stay on your server when the container is rebuilt
       - ./data:/app/data
       - ./session:/app/session

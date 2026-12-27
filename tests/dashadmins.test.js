@@ -100,3 +100,28 @@ test('a sign-in code for an admin goes only to an invited number, as a private m
   assert.strictEqual((await H.signin({ code: '123456', to: '2349999999999' }, env)).ok, false);
   assert.strictEqual(sent.length, 1);
 });
+
+// 3.0.1: most groups name their members by WhatsApp's hidden id, not by number
+test('3.0.1: an invited admin is recognised in a group that uses hidden ids', async () => {
+  const dg = require('../core/dashgroups');
+  const da2 = require('../core/dashadmins');
+  const fs2 = require('fs');
+  const jid = '120363000000000999@g.us';
+  const sock = {
+    user: { id: '2348000000000:1@s.whatsapp.net' },
+    signalRepository: { lidMapping: { getLIDForPN: async (pn) => (pn === '2347055555555@s.whatsapp.net' ? '99887766554433:0@lid' : null) } },
+    groupFetchAllParticipating: async () => ({ [jid]: { id: jid, subject: 'Hidden ids', participants: [{ id: '99887766554433@lid', admin: 'admin' }] } }),
+  };
+  const before = fs2.existsSync(path.join(require('../core/paths').DATA, 'dash-admins.json'));
+  const file = path.join(require('../core/paths').DATA, 'dash-admins.json');
+  const old = before ? fs2.readFileSync(file) : null;
+  fs2.mkdirSync(path.dirname(file), { recursive: true });
+  fs2.writeFileSync(file, JSON.stringify({ list: [{ id: 'aabbccdd', number: '2347055555555', label: 'Ada', at: 1 }] }));
+  try {
+    const l = await dg.HANDLERS.groups({ fresh: true }, { sock });
+    const g = l.data.list.find((x) => x.name === 'Hidden ids');
+    assert.deepStrictEqual(g.adm, ['aabbccdd']);
+    assert.strictEqual((await dg.HANDLERS['group.get']({ h: g.h, by: 'aabbccdd' }, { sock })).ok, true);
+    assert.strictEqual(da2.list().length, 1);
+  } finally { if (old) fs2.writeFileSync(file, old); else fs2.rmSync(file, { force: true }); }
+});

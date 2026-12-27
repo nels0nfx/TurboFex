@@ -34,6 +34,11 @@ In your host's **Variables** page add `DATABASE_URL` with your link. If your hos
 
 Restart the bot. It sends you a message when the database is connected. Send `.database` at any time to check.
 
+With Docker, put `DATABASE_URL='your link'` in the `.env` file next to `docker-compose.yml`.
+
+The dashboard on the pairing site shows whether your database is saving, and has a **Save now** button.
+The link itself is never shown or typed there.
+
 ## Good to know
 - Use one database for one bot.
 - Never send your link in a chat. It contains your password.

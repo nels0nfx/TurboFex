@@ -1,3 +1,13 @@
+TurboFex v3.0.1 - Group admins and video fixes
+CHANGED IN 3.0.1
+- FIXED (people you invited as group admins now see their groups on the dashboard)
+- FIXED (downloaded videos are now sent in a form every phone can play, with a preview and length)
+
+TurboFex v3.0.0 - Your database on the dashboard
+CHANGED IN 3.0.0
+- NEW (your dashboard shows if your database is saving, what is wrong if it is not, and can save right away)
+- FIXED (the database link now reaches the bot when you run it with Docker)
+
 TurboFex v2.9.9 - Group statuses are deleted
 CHANGED IN 2.9.9
 - FIXED (the group status protection now deletes the posted status, not only warns)

@@ -1,6 +1,6 @@
 {
   "name": "turbofex",
-  "version": "2.9.9",
+  "version": "3.0.1",
   "description": "TurboFex - multi-purpose WhatsApp (Baileys) bot by Nelson Fx",
   "main": "index.js",
   "scripts": {
