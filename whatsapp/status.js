@@ -131,18 +131,24 @@ const within = (promise, ms, label) =>
 // receipt WhatsApp itself sends in that case, and it is harmless when the poster has read receipts on.
 // It is sent at most ONCE per status (the ids are remembered): sending the same private receipt again and again does nothing new.
 const ownViewSent = new Set();
-async function registerOwnView(sock, key, poster) {
+async function registerOwnView(sock, key, poster, other) {
   if (key.id && ownViewSent.has(key.id)) return true;
   if (key.id) {
     ownViewSent.add(key.id);
     if (ownViewSent.size > 2000) ownViewSent.delete(ownViewSent.values().next().value);
   }
-  try {
-    await within(sock.sendReceipt('status@broadcast', poster, [key.id], 'read-self'), 5000, 'private view receipt');
-    return true;
-  } catch (err) {
-    return false; // never stops anything: it is a safety net
+  // The owner's phone files a status under one of the poster's two addresses (hidden LID or number), so both are told:
+  // with only the other one, the phone kept showing the status as not opened.
+  let sent = false;
+  for (const p of [...new Set([poster, other].filter(Boolean))]) {
+    try {
+      await within(sock.sendReceipt('status@broadcast', p, [key.id], 'read-self'), 5000, 'private view receipt');
+      sent = true;
+    } catch (err) {
+      // never stops anything: it is a safety net
+    }
   }
+  return sent;
 }
 // WhatsApp answers every receipt with an "ack" whose id is the status id, and it can REFUSE it (error 479) while sendReceipt()
 // still looks successful. This is a known problem of the WhatsApp library for statuses whose poster is addressed by the hidden
@@ -185,7 +191,9 @@ async function markViewed(sock, msg, who) {
     }
   }
   // the private "read-self" receipt (see registerOwnView) goes out once, with the address that worked
-  await registerOwnView(sock, key, accepted || posters[0]);
+  // the address the status arrived under goes first, then the other form
+  const arrived = key.participant || accepted || posters[0];
+  await registerOwnView(sock, key, arrived, known.find((p) => idmap.isLid(p) !== idmap.isLid(arrived)));
   // readMessages() builds the same receipt for the address in the key. It is only run when that address was accepted: a receipt
   // WhatsApp just refused is not sent again.
   if (accepted && accepted === who) within(sock.readMessages([key]), 10000, 'readMessages').catch(() => {});

@@ -293,9 +293,8 @@ test('13. a view receipt refused for the LID is sent again with the phone number
   await status.markViewed(t.sock, post('V1', `${lid}@lid`, { participantPn: `${pn}@s.whatsapp.net` }), `${lid}@lid`);
   const reads = t.log.filter((x) => x.type === 'read').map((x) => x.p);
   assert.deepStrictEqual(reads, [`${lid}@lid`, `${pn}@s.whatsapp.net`], 'the LID was refused, so the number was tried');
-  assert.strictEqual(t.log.filter((x) => x.type === 'read-self').length, 1, 'the private receipt once');
+  assert.deepStrictEqual(t.log.filter((x) => x.type === 'read-self').map((x) => x.p), [`${lid}@lid`, `${pn}@s.whatsapp.net`], 'the private receipt once for each address, so the owner\'s phone can match it (3.3.0)');
   assert.strictEqual(t.read.length, 0, 'the refused receipt is not sent a second time through readMessages');
-  assert.strictEqual(t.log.find((x) => x.type === 'read-self').p, `${pn}@s.whatsapp.net`, 'with the address that worked');
   void b;
 });
 test('14. a view receipt refused on every address is reported, not counted as done', async () => {

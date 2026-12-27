@@ -1,3 +1,9 @@
+TurboFex v3.3.0 - More dashboard pages, bio and status fixes
+CHANGED IN 3.3.0
+- NEW (birthdays, notes, ready-made texts, your money book and bot activity on your dashboard)
+- FIXED (the time in your bio keeps updating after the bot restarts)
+- FIXED (statuses the bot views or likes should now show as seen on your own phone)
+
 TurboFex v3.2.0 - Automatic actions and schedules on your dashboard
 CHANGED IN 3.2.0
 - NEW (turn automatic reading, typing, staying online, reactions, voice to text and the bio clock on or off from your dashboard)
