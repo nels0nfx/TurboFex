@@ -1,3 +1,8 @@
+TurboFex v3.4.5 - About shows in chats again
+CHANGED IN 3.4.5
+- FIXED (your About shows at the top of chats again)
+- FIXED (a clock in the auto bio changes every minute again)
+
 TurboFex v3.4.4 - About reports correctly
 CHANGED IN 3.4.4
 - FIXED (setbio and auto bio no longer report a failure when the About was changed)
