@@ -140,14 +140,19 @@ async function registerOwnView(sock, key, poster, other) {
   // The owner's phone files a status under one of the poster's two addresses (hidden LID or number), so both are told:
   // with only the other one, the phone kept showing the status as not opened.
   let sent = false;
+  const answers = [];
   for (const p of [...new Set([poster, other].filter(Boolean))]) {
     try {
-      await within(sock.sendReceipt('status@broadcast', p, [key.id], 'read-self'), 5000, 'private view receipt');
-      sent = true;
+      const r = await sendViewReceipt(sock, key, p, 'read-self');
+      if (r.ok !== false) sent = true;
+      answers.push(r.ok === false ? `refused (error ${r.error})` : r.ok ? 'accepted' : 'sent');
+      if (r.ok === false) console.log(`WhatsApp refused the seen mark for your phone (error ${r.error})`);
     } catch (err) {
       // never stops anything: it is a safety net
+      answers.push('not sent');
     }
   }
+  stats.ownView = answers.join(', '); // shown by statusinfo, so a status that stays unopened on the phone can be traced
   return sent;
 }
 // WhatsApp answers every receipt with an "ack" whose id is the status id, and it can REFUSE it (error 479) while sendReceipt()

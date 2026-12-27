@@ -1,3 +1,8 @@
+TurboFex v3.4.1 - Bio updates again
+CHANGED IN 3.4.1
+- FIXED (auto bio and setbio change your About again after WhatsApp's update)
+- NEW (statusinfo shows what WhatsApp answered when a status was marked seen for your phone)
+
 TurboFex v3.4.0 - Dashboard shows what you set, and is faster
 CHANGED IN 3.4.0
 - FIXED (the dashboard now shows settings made in WhatsApp that were hidden or shown wrongly)

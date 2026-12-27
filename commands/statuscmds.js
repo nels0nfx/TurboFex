@@ -153,6 +153,7 @@ module.exports = [
           `*Likes today:* ${statusEngine.likeToday()}/${s.dailyLikeLimit || '∞'} · *Delay:* ${delay} · *Saved to:* ${s.saveTo || 'your own chat'}\n` +
           `*Since start:* received ${st.seen}${st.last ? ` (last ${clock.stamp(st.last)})` : ''}, viewed ${st.viewed}, liked ${st.liked}, saved ${st.saved}` +
           `${bad.length ? `\n*Trouble:* ${bad.join(', ')}` : ''}` +
+          `${st.ownView ? `\n*Seen mark for your phone:* ${st.ownView}` : ''}` +
           `${st.viewMs != null ? `\n*View took:* ${st.viewMs} ms` : ''}` +
           `${st.lagSec != null ? `\n*Last status reached the bot:* ${st.lagSec}s after it was posted` : ''}` +
           recent +
