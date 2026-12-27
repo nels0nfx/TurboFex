@@ -21,3 +21,11 @@ test('about: anything but success is an error, and setbio says so', async () => 
   await require('../commands/setbio').run({ sock: bad, rest: 'x', prefix: '.', reply: async (t) => { said.push(t); } });
   assert.match(said[0], /did not accept/);
 });
+
+test('about: a timed text is tried when an endless one is refused', async () => {
+  const sent = [];
+  const sock = socket(null, sent);
+  sock.query = async (n) => { sent.push(n); return JSON.parse(n.content[0].content).variables.input.ephemeral_duration_sec === -1 ? reply({ errors: [{ message: 'bad' }] }) : reply({ data: { xwa2_update_text_status: { result: 'SUCCESS' } } }); };
+  assert.strictEqual(await setAbout(sock, 'x'), 86400);
+  assert.strictEqual(sent.length, 2);
+});

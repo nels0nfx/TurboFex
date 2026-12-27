@@ -1,3 +1,8 @@
+TurboFex v3.4.2 - Another try for About
+CHANGED IN 3.4.2
+- FIXED (when WhatsApp refuses a permanent About text, a 24 hour one is tried)
+- CHANGED (setbio shows WhatsApp's answer when the About is refused)
+
 TurboFex v3.4.1 - Bio updates again
 CHANGED IN 3.4.1
 - FIXED (auto bio and setbio change your About again after WhatsApp's update)
