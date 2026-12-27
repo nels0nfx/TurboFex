@@ -1,3 +1,10 @@
+TurboFex v3.5.0 - Status tools and everyday tools
+CHANGED IN 3.5.0
+- NEW (schedule your own statuses, repost to your status, post a video link to it, and see who viewed)
+- NEW (cut long videos into status parts)
+- NEW (see a message again later, self-deleting messages and private reply ideas)
+- NEW (instant downloads in your own chat, and a song finder)
+
 TurboFex v3.4.6 - Auto bio every 10 minutes
 CHANGED IN 3.4.6
 - CHANGED (auto bio changes at most every 10 minutes)

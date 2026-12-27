@@ -182,7 +182,7 @@ test('v1.8.5 settings: everything is listed with its current value, and secrets 
   assert.match(out, /Prefix: \*\[ \. \]\*/);
   assert.match(out, /Auto like: \*ON/);
   assert.match(out, /View-once: \*ALL, to your chat\*/);
-  assert.match(out, /API keys: \*1 of 7 set\*/);
+  assert.match(out, /API keys: \*1 of 8 set\*/);
   assert.ok(!out.includes('SECRET-KEY-VALUE-123'), 'the key itself is never shown');
   assert.match(out, /resetsettings/);
 });

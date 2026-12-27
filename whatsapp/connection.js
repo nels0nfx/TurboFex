@@ -318,6 +318,7 @@ async function startWhatsApp() {
         stopWatchdog();
         try { require('./warm').stop(); } catch (err) { /* never a reason to fail */ }
         scheduler.stop();
+        require('./timed').stop();
         sessionid.forget();
         setup.waitForSession(config, 'invalid');
       }
@@ -374,6 +375,7 @@ async function startWhatsApp() {
       }
       try { store.newHost(); } catch (err) { /* only marks when this bot was first started */ }
       scheduler.start(sock);
+      require('./timed').start(sock); // scheduled statuses, "later" and self-deleting messages
       try { require('./alerts').attach(sock); require('../core/ownerwatch').report('reconnect'); } catch (err) { /* alerts never stop the bot */ } // a connection that opens again and again is reported
       Promise.resolve()
         .then(() => require('../core/plugins').start(sock))
@@ -454,6 +456,7 @@ async function startWhatsApp() {
       try { require('../core/fleet').stop(); } catch (err) { /* never matters */ }
       updatewatch.stop();
       scheduler.stop();
+      require('./timed').stop();
       try { require('./alerts').detach(); } catch (err) { /* not important */ }
       try {
         require('../core/plugins').stop();
@@ -504,6 +507,7 @@ async function startWhatsApp() {
     const prefix = store.effectivePrefix();
     for (const msg of messages) {
       require('../core/repair').noteMessage(msg); // notes which chats cannot be decrypted (for .repair)
+      try { require('./statuspost').onMessage(msg); } catch (e) { console.error('Status views:', e.message); } // the owner's own statuses and likes on them
       // WhatsApp statuses (auto view / like / save)
       if (msg.key.remoteJid === 'status@broadcast') {
         status.handleStatus(sock, msg).catch((e) => console.error('Status error:', e.message));
@@ -531,6 +535,11 @@ async function startWhatsApp() {
       if (isCommandText(getText(msg), prefix, (w) => isKnownCommand(w, msg.key.remoteJid))) run();
       else enqueue(msg.key.remoteJid || 'unknown', run);
     }
+  });
+
+  // who viewed the owner's own statuses
+  sock.ev.on('message-receipt.update', (list) => {
+    if (alive()) require('./statuspost').onReceipts(list);
   });
 
   // edits and deletions that WhatsApp reports as updates

@@ -205,6 +205,12 @@ async function handleMessageInner(sock, msg) {
     }
   }
 
+  // instant downloads: a video link the owner drops in the own chat runs the download command
+  if (!synthetic && !sticker) {
+    const dropped = require('./linkdrop').link(sock, msg, jid, text);
+    if (dropped) text = `${prefix}dl ${dropped}`;
+  }
+
   // the owner writes in a private chat: that person is not a stranger for the private message blocker
   if (!isGroup && msg.key.fromMe && !synthetic) presence.engage(jid);
 
