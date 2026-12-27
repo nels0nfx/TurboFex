@@ -1,3 +1,10 @@
+TurboFex v3.1.0 - More settings on your dashboard
+CHANGED IN 3.1.0
+- NEW (choose on your dashboard what happens to deleted, edited and view once messages, and where copies go)
+- NEW (block or unblock numbers and choose who has owner rights from your dashboard)
+- NEW (set your away message, automatic replies and welcome for new chats from your dashboard)
+- NEW (change your text style, names, sticker name, watermark, tips, daily summary and tidying from your dashboard)
+
 TurboFex v3.0.1 - Group admins and video fixes
 CHANGED IN 3.0.1
 - FIXED (people you invited as group admins now see their groups on the dashboard)
