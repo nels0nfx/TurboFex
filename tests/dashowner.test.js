@@ -46,7 +46,7 @@ test('an empty emoji list goes back to the default list; no limit is 0', async (
 
 test('bad values change nothing', async () => {
   const before = JSON.stringify([store.statusCfg(), store.getCmdReact(), store.getRestartMsg()]);
-  for (const set of [{ cmdReact: 'loud' }, { statusLimit: 5001 }, { statusLimit: -1 }, { statusLimit: '5' }, { statusView: 'yes' }, { statusEmojis: 'x' }, { statusEmojis: Array.from({ length: 31 }, () => '😀') }, { statusEmojis: ['x'.repeat(17)] }, { apikeys: 1 }, { prefix: '!' }, { mode: 'public' }, { constructor: 1 }]) {
+  for (const set of [{ cmdReact: 'loud' }, { statusLimit: 5001 }, { statusLimit: -1 }, { statusLimit: '5' }, { statusView: 'yes' }, { statusEmojis: 'x' }, { statusEmojis: Array.from({ length: 101 }, () => '😀') }, { statusEmojis: ['x'.repeat(17)] }, { apikeys: 1 }, { prefix: '!' }, { mode: 'public' }, { constructor: 1 }]) {
     assert.strictEqual((await H['owner.set']({ set: { restartMsg: true, ...set } }, env)).ok, false, JSON.stringify(set));
   }
   assert.strictEqual((await H['owner.set']({ set: {} }, env)).ok, false);

@@ -1,3 +1,9 @@
+TurboFex v3.4.0 - Dashboard shows what you set, and is faster
+CHANGED IN 3.4.0
+- FIXED (the dashboard now shows settings made in WhatsApp that were hidden or shown wrongly)
+- NEW (where saved statuses go, the status waiting time and tag everyone are on your dashboard)
+- CHANGED (dashboard pages load faster)
+
 TurboFex v3.3.0 - More dashboard pages, bio and status fixes
 CHANGED IN 3.3.0
 - NEW (birthdays, notes, ready-made texts, your money book and bot activity on your dashboard)

@@ -104,7 +104,7 @@ test('the chatbot switch is on the owner settings page', async () => {
   const r = await o.HANDLERS['owner.set']({ set: { chatbotOn: true, chatbotScope: 'all' } }, env());
   assert.strictEqual(r.ok, true);
   assert.deepStrictEqual([store.getAuto('chatbot').on, store.getAuto('chatbot').scope], [true, 'all']);
-  assert.strictEqual((await o.HANDLERS['owner.set']({ set: { chatbotScope: 'selected' } }, env())).ok, false);
+  assert.strictEqual((await o.HANDLERS['owner.set']({ set: { chatbotScope: 'everyone' } }, env())).ok, false);
   assert.strictEqual((await o.HANDLERS['owner.get']({}, env())).data.values.chatbotOn, true);
 });
 

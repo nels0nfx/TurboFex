@@ -48,7 +48,7 @@ test('notes and ready-made texts: only your own notes', async () => {
   assert.strictEqual(jsonstore.open('notes', {}).data['2349999999999'].notes.length, 1);
   assert.match((await set({ snips: [['bad name', 'x']] })).error, /letters/);
   features.data.snippets.long = 'x'.repeat(2500);
-  assert.strictEqual(await get('snips'), undefined, 'texts too long to show are left out, never cut');
+  assert.strictEqual(await get('snips'), undefined, 'texts too long to edit are not offered as boxes');
   delete features.data.snippets.long;
 });
 

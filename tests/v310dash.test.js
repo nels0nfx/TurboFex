@@ -65,10 +65,12 @@ test('extra owners, auto replies, away and look', async () => {
   assert.strictEqual((await set({ privateReplies: [['a', 'b'], ['A', 'c']] })).ok, false);
 });
 
-test('a list too long to show is left out', async () => {
+test('a list too long to show is shown read-only and cannot be wiped', async () => {
   const f = store.getGlobalFilters();
   for (let i = 0; i < 8; i++) f[`w${i}`] = 'x'.repeat(900);
   const s = await owner.snapshot(env);
-  assert.ok(!('allReplies' in s.values));
+  assert.strictEqual(s.manifest.modules.flatMap((m) => m.fields).find((x) => x.key === 'allReplies').readonly, true);
+  assert.strictEqual((await set({ allReplies: [] })).ok, false);
+  assert.strictEqual(Object.keys(f).length, 8);
   for (const k of Object.keys(f)) delete f[k];
 });
