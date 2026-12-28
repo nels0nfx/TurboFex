@@ -1,3 +1,7 @@
+TurboFex v3.6.5 - Cleaner menu buttons
+CHANGED IN 3.6.5
+- CHANGED (category buttons have emojis, and More opens the next page)
+
 TurboFex v3.6.4 - Category and game buttons
 CHANGED IN 3.6.4
 - NEW (game buttons when buttons are on; a second copy button style in the test)
