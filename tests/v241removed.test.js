@@ -9,7 +9,7 @@ const handler = require('../whatsapp/handler');
 const games = require('../whatsapp/play');
 
 const GONE = ['battleship', 'seabattle', 'sinkships', 'memorygame', 'memory', 'emojimemory', 'bingo', 'mines', 'minesweeper', 'connect4', 'c4', 'duel', 'typerace',
-  'twotruths', 'hotseat', 'storychain', 'buttons', 'report', 'habit', 'shoplist', 'gradecalc', 'fuelcost', 'timer', 'upper', 'lower'];
+  'twotruths', 'hotseat', 'storychain', 'report', 'habit', 'shoplist', 'gradecalc', 'fuelcost', 'timer', 'upper', 'lower'];
 
 test('removed commands and their aliases do not resolve', () => {
   for (const name of GONE) assert.ok(!handler.resolveCommand(name), `${name} is gone`);

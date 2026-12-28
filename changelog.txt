@@ -1,3 +1,7 @@
+TurboFex v3.6.3 - Optional buttons
+CHANGED IN 3.6.3
+- NEW (buttons on, off and test; text stays the default; buttons for menu, alive, dashboard link and pairing code)
+
 TurboFex v3.6.2 - Full screen call video
 CHANGED IN 3.6.2
 - NEW (anticall delay: choose how many seconds the bot waits before it picks up)

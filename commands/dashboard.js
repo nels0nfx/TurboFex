@@ -1,5 +1,6 @@
 const dash = require('../core/dashlink');
 const dashcmd = require('../core/dashcmd');
+const buttons = require('../whatsapp/buttonmode');
 
 module.exports = {
   name: 'dashboard',
@@ -49,7 +50,8 @@ module.exports = {
     const r = await dash.link(config);
     if (r.ok) {
       const text = `🔐 *Your dashboard*\n▸ *Open:* ${r.url}\n▸ _The link works once and expires in ${r.minutes} min. Keep it to yourself._`;
-      return reply(text);
+      const body = `🔐 *Your dashboard*\n▸ _The link works once and expires in ${r.minutes} min. Keep it to yourself._`;
+      return buttons.reply({ sock, jid, msg, reply, silent }, { interactive: { body, nativeFlow: { buttons: [{ type: 'cta_url', text: 'Open dashboard', url: r.url }] } } }, text);
     }
     if (r.why === 'nokey') return reply(`⚠️ *Your dashboard is not connected yet.*\n▸ Update the bot, link your number once more on the pairing site, then send \`${prefix}dashboard\` again.`);
     if (r.why === 'closed') return reply(`⚠️ *The dashboard is not open yet.*\n▸ Please try again later.\n▸ _Asked: ${r.site || 'unknown'} (bot v${require('../package.json').version})_`);

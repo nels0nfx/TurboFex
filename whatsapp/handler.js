@@ -471,6 +471,7 @@ async function handleMessageInner(sock, msg) {
     const answers = []; // the messages the command sent in the chat (cleanup.js deletes them later, when the owner wants that)
     const csock = Object.create(sock);
     const switchWatch = toggles.watch(cmd, args, isGroup); // a single on/off word: a repeated switch says "already" instead of "done"
+    const speak = (t) => fmt.format(i18n.translate(t, groupLang || undefined, prefix), (n) => !!prefix && !!cmdnames.lookup(n, cmdLang, commands), prefix, styled);
     csock.sendMessage = (to, content, opts) => {
       sentAny = true;
       if (switchWatch && typeof content?.text === 'string') {
@@ -484,13 +485,19 @@ async function handleMessageInner(sock, msg) {
         const sc = store.stickerCfg();
         if (sc.on) content = { ...content, sticker: addExif(content.sticker, { pack: sc.pack || brand.botName, author: sc.author || brand.creator }) };
       }
-      if (styled && typeof content?.text === 'string' && !content.edit) content = { ...content, text: fmt.format(i18n.translate(content.text, groupLang || undefined, prefix), (n) => !!prefix && !!cmdnames.lookup(n, cmdLang, commands), prefix, styled) };
+      if (styled && typeof content?.text === 'string' && !content.edit) content = { ...content, text: speak(content.text) };
       // the plain look is for the bot's own words: a command whose reply IS the content (a joke, a translation) is only touched when it is a bot message
       if (typeof content?.text === 'string' && !content.edit && (styled === 'full' || (styled && fmt.isSystem(content.text)))) content = { ...content, text: plainStyle.out(content.text) };
       // the owner's letter style (font command). Replies that ARE the content (to copy or forward) are never restyled.
       const font = store.getFont();
       if (font && styled === 'full' && !fonts.PLAIN_REPLIES.has(cmd.name)) {
         for (const key of ['text', 'caption']) if (typeof content?.[key] === 'string') content = { ...content, [key]: fonts.apply(content[key], font, prefix) };
+      }
+      const box = ['replyButtons', 'list', 'interactive'].find((k) => content?.[k]?.body);
+      if (box && styled) {
+        let body = speak(content[box].body);
+        if (styled === 'full' || fmt.isSystem(body)) body = plainStyle.out(body);
+        content = { ...content, [box]: { ...content[box], body } };
       }
       const sent = sock.sendMessage(to, mark ? watermark.mark(content, mark) : content, opts);
       pending.add(sent);
