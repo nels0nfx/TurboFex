@@ -1,3 +1,8 @@
+TurboFex v3.6.1 - Call answering fixed
+CHANGED IN 3.6.1
+- FIXED (calls were still rejected after saving a video or audio)
+- CHANGED (anticall reject, audio, video and block are separate: switching one on switches the others off)
+
 TurboFex v3.6.0 - Calls answered with your video or audio
 CHANGED IN 3.6.0
 - NEW (anticall answer: video calls get your saved video, voice calls get your saved audio, then the bot hangs up)
