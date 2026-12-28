@@ -79,3 +79,7 @@ whatsapp/play/typerace.js
 commands/buttons.js
 core/buttons.js
 tests/buttons.test.js
+commands/accounts.js
+commands/addacc.js
+core/addaccount.js
+tests/addaccount.test.js

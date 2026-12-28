@@ -99,7 +99,7 @@ if (process.env.FLASH_CHILD === '1') {
 
   // A new session ID added to session_id.txt (or a new accounts.json) is picked up while the bot runs: the new account is
   // started at once and the running ones are not touched. (A bot that ran as ONE account restarts once to become several.)
-  const watched = [path.join(ROOT, 'session_id.txt'), path.join(ROOT, 'accounts.json'), path.join(ROOT, 'accounts', 'registry.json')];
+  const watched = [path.join(ROOT, 'session_id.txt'), path.join(ROOT, 'accounts.json'), path.join(ROOT, 'accounts', 'bots.json')];
   const stamp = () => watched.map((f) => { try { return fs.statSync(f).mtimeMs; } catch (err) { return 0; } }).join('|');
   let lastStamp = stamp();
   const watcher = setInterval(async () => {
@@ -112,11 +112,11 @@ if (process.env.FLASH_CHILD === '1') {
       if (!plan || !plan.accounts) return;
       for (const n of plan.notes || []) console.log(n);
       if (current.kind === 'many') {
-        const fresh = plan.accounts.filter((a) => !current.has(a.name));
-        if (fresh.length) {
-          count += fresh.length;
-          current.add(fresh);
-        }
+        if (current.busy()) { lastStamp = ''; return; } // all accounts are restarting: looked at again right after
+        reloading = true;
+        await current.sync(plan.accounts);
+        count = plan.accounts.length;
+        reloading = false;
       } else if (plan.accounts.length > 1 || plan.notes?.length) {
         reloading = true;
         console.log('\n🔄 Several accounts now: restarting once to start them all...\n');
@@ -172,7 +172,7 @@ if (process.env.FLASH_CHILD === '1') {
     const run = () => {
       child = spawn(process.execPath, [...heapArgs(), __filename], {
         stdio: 'inherit',
-        env: { ...process.env, FLASH_CHILD: '1' },
+        env: { ...process.env, FLASH_CHILD: '1', TURBOFEX_BOTS: '1' },
       });
 
       child.on('exit', (code, signal) => {
@@ -226,17 +226,22 @@ if (process.env.FLASH_CHILD === '1') {
       if (!stopping && !restartingAll && allDone()) process.exit(1);
     };
 
+    const botsMod = require('./core/botmanager');
+    let nextIndex = 0;
+    const revOf = (name) => botsMod.read(ROOT)[name]?.rev || 0;
     const add = (acc) => {
-      const st = { acc, index: state.size, child: null, expected: false, restarts: [], gaveUp: false, stoppedClean: false };
+      const st = { rev: revOf(acc.name), acc, index: nextIndex++, child: null, expected: false, restarts: [], gaveUp: false, stoppedClean: false };
       accountsMod.prepare(acc);
       state.set(acc.name, st);
       return st;
     };
 
     function startAccount(st) {
+      if (st.child || state.get(st.acc.name) !== st) return; // stopped or removed meanwhile
+      try { botsMod.applyPending(st.acc, ROOT); } catch (err) { console.error(`Could not apply the new login of ${st.acc.name}:`, err.message); }
       st.expected = false;
       st.stoppedClean = false;
-      const child = spawn(process.execPath, [...heapArgs(accounts.length), __filename], { stdio: prefixed ? ['inherit', 'pipe', 'pipe'] : 'inherit', env: accountsMod.envFor(st.acc, st.index, process.env) });
+      const child = spawn(process.execPath, [...heapArgs(accounts.length), __filename], { stdio: prefixed ? ['inherit', 'pipe', 'pipe'] : 'inherit', env: { ...accountsMod.envFor(st.acc, st.index, process.env), TURBOFEX_BOTS: '1' } });
       st.child = child;
       if (prefixed) {
         pipeLines(child.stdout, process.stdout, `[${st.acc.name}] `);
@@ -249,7 +254,9 @@ if (process.env.FLASH_CHILD === '1') {
           halt('SIGTERM').then(() => process.exit(43));
           return;
         }
-        if (code === RESTART_CODE) return restartAll(); // an update or a restart changes the shared files: every account restarts
+        // only the main account updates the shared files, so only its restart restarts everybody
+        if (code === RESTART_CODE && st.index === 0) return restartAll();
+        if (code === RESTART_CODE) return setTimeout(() => !stopping && !restartingAll && startAccount(st), 1000);
         if (code !== 0 && tryRollback()) return restartAll();
         if (code === 0) { // that account was stopped on purpose; the others keep running
           st.stoppedClean = true;
@@ -289,6 +296,35 @@ if (process.env.FLASH_CHILD === '1') {
       if (kids.length) await stopChildren(kids, sig);
     }
 
+    async function stopOne(st) {
+      if (!st.child) return;
+      st.expected = true;
+      await stopChildren([st.child], 'SIGTERM');
+    }
+
+    // makes what runs match the list: new bots start, stopped or removed ones stop, relinked ones restart
+    async function sync(list) {
+      const wanted = new Set(list.map((a) => a.name));
+      for (const [name, st] of [...state]) {
+        if (wanted.has(name) || st.index === 0) continue;
+        state.delete(name);
+        await stopOne(st);
+        console.log(`👥 Stopped the account ${name}.`);
+      }
+      for (const acc of list) {
+        const st = state.get(acc.name);
+        if (!st) {
+          prefixed = true;
+          console.log(`👥 Starting the account ${acc.name}...`);
+          startAccount(add(acc));
+        } else if (st.index > 0 && revOf(acc.name) !== st.rev) {
+          st.rev = revOf(acc.name);
+          await stopOne(st);
+          startAccount(st);
+        }
+      }
+    }
+
     console.log(`👥 ${accounts.length} account${accounts.length === 1 ? '' : 's'}: ${accounts.map((a) => a.name).join(', ')}`);
     accounts.forEach(add);
     // the accounts start one after the other, so they do not all load at the same moment on a small server
@@ -304,13 +340,8 @@ if (process.env.FLASH_CHILD === '1') {
       kind: 'many',
       has: (name) => state.has(name),
       halt,
-      add(list) { // new accounts join while the others keep running (their log lines get the account name from now on)
-        prefixed = true;
-        for (const acc of list) {
-          console.log(`👥 Starting the new account ${acc.name}...`);
-          startAccount(add(acc));
-        }
-      },
+      sync,
+      busy: () => restartingAll,
     };
   }
 }

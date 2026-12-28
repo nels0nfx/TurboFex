@@ -1,7 +1,8 @@
-TurboFex v3.6.9 - Add accounts with a command
+TurboFex v3.6.9 - add more bots with a command
 CHANGED IN 3.6.9
-- NEW addacc adds another account from its session ID; accounts lists them (main owner, private chat)
-- FIXED (the same number is not linked to two accounts, and an extra account cannot rewrite the program files)
+- NEW: add, list, stop, start, relink and remove extra bots from your main bot.
+- NEW: the same session ID or WhatsApp number cannot be added twice.
+- CHANGED: restarting an added bot restarts only that bot. Updates come from your main bot.
 
 TurboFex v3.6.8 - Less memory
 CHANGED IN 3.6.8

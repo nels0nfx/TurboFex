@@ -203,16 +203,9 @@ Some plugins come with the bot. TurboFex adds them for you (new bots and every u
 
 You can run more than one WhatsApp number (more than one bot) from the same folder. Each account is its own bot with **its own login, settings and data**; nothing is shared, so they cannot overwrite each other.
 
-**With a command (easiest).** From your main bot, in a private chat:
+**The easiest way: use commands from your main bot.** `.addbot TFX-XXXX-XXXX-XXXX shop` adds a bot. `.bots` lists them, `.stopbot shop` and `.startbot shop` turn one off and on, `.relinkbot shop TFX-...` gives it a new session ID and `.removebot shop` removes it.
 
-```
-.addacc TFX-AB2C-DE3F-GH4J shop
-.accounts
-```
-
-The name is optional. If the ID expired before the account linked, send `.addacc` again with a new ID and the same name.
-
-**By file: add the next session ID to `session_id.txt`.** Keep the line that is already there and put the new session ID on a **new line below it**:
+**Or by file: add the next session ID to `session_id.txt`.** Keep the line that is already there and put the new session ID on a **new line below it**:
 
 ```
 SESSION_ID=TFX-K7M2-9QXA-4BNP

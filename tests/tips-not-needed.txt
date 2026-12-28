@@ -358,5 +358,9 @@ repost
 linkstatus
 statusviews
 buttons
-addacc
-accounts
+addbot
+relinkbot
+bots
+stopbot
+startbot
+removebot

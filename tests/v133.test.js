@@ -96,7 +96,7 @@ test('v1.3.3: the status page for hosts that need an open port', async () => {
 });
 
 // the real launcher (index.js) with a small stand-in for the bot: every account becomes its own process with its own folders
-test('v1.3.3: the launcher runs every account as its own process and restarts all of them together', { timeout: 60000 }, async () => {
+test('v1.3.3: the launcher runs every account as its own process and restarts them correctly', { timeout: 60000 }, async () => {
   const dir = tmp();
   for (const f of ['index.js', 'package.json']) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
   fs.cpSync(path.join(ROOT, 'core'), path.join(dir, 'core'), { recursive: true });
@@ -110,7 +110,7 @@ exports.start = async () => {
   const runs = (fs.existsSync(marker) ? Number(fs.readFileSync(marker, 'utf8')) : 0) + 1;
   fs.writeFileSync(marker, String(runs));
   console.log('HELLO ' + n + ' run ' + runs + ' noupdate=' + (process.env.TURBOFEX_NO_UPDATE || '0') + ' session=' + process.env.SESSION_DIR.split('/').slice(-2).join('/'));
-  if (n === 'two' && runs === 1) setTimeout(() => process.exit(42), 800); // asks for a restart (an update)
+  if (runs === 1) setTimeout(() => process.exit(42), n === 'two' ? 800 : 6000); // two restarts alone, then main restarts everybody
   else setInterval(() => {}, 1000);
   process.on('SIGTERM', () => process.exit(0));
 };
@@ -122,10 +122,12 @@ exports.start = async () => {
   child.stderr.on('data', (d) => (out += d));
   const until = async (re, ms = 40000) => { const t = Date.now(); while (!re.test(out)) { if (Date.now() - t > ms) throw new Error(`timeout waiting for ${re}\n${out}`); await new Promise((r) => setTimeout(r, 200)); } };
   try {
-    await until(/\[two\] HELLO two run 2/); // two asked for a restart: BOTH start again
+    await until(/\[two\] HELLO two run 2/); // an added account restarts only itself
     assert.match(out, /\[main\] HELLO main run 1 noupdate=0/);
     assert.match(out, /\[two\] HELLO two run 1 noupdate=1 session=two\/session/);
-    await until(/\[main\] HELLO main run 2/);
+    assert.doesNotMatch(out, /HELLO main run 2/);
+    await until(/\[main\] HELLO main run 2/); // the main account restarts both
+    await until(/\[two\] HELLO two run 3/);
   } finally {
     child.kill('SIGTERM');
     await new Promise((r) => child.once('exit', r));

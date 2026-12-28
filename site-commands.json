@@ -3,7 +3,7 @@
  "bot": {
   "version": "3.6.9",
   "commands": 238,
-  "all": 435,
+  "all": 439,
   "categories": 13
  },
  "categories": [
@@ -1052,8 +1052,7 @@
   }
  ],
  "ownerCommands": [
-  "accounts",
-  "addacc",
+  "addbot",
   "addsudo",
   "alerts",
   "alwaysonline",
@@ -1079,6 +1078,7 @@
   "ban",
   "block",
   "blocklist",
+  "bots",
   "broadcast",
   "buttons",
   "chatbot",
@@ -1129,6 +1129,8 @@
   "ratelimit",
   "region",
   "relink",
+  "relinkbot",
+  "removebot",
   "repair",
   "replies",
   "repost",
@@ -1147,6 +1149,7 @@
   "settings",
   "snip",
   "splitvideo",
+  "startbot",
   "stats",
   "status",
   "statusdelay",
@@ -1158,6 +1161,7 @@
   "statusviews",
   "stickercmds",
   "stickerpack",
+  "stopbot",
   "style",
   "sudolist",
   "tips",
