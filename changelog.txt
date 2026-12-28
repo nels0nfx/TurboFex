@@ -1,3 +1,8 @@
+TurboFex v3.6.6 - Button taps and More
+CHANGED IN 3.6.6
+- FIXED (more kinds of button replies are read)
+- CHANGED (More opens a sheet; category buttons have no emojis)
+
 TurboFex v3.6.5 - Cleaner menu buttons
 CHANGED IN 3.6.5
 - CHANGED (category buttons have emojis, and More opens the next page)
