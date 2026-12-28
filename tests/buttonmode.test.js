@@ -23,3 +23,17 @@ test('text is the default, buttons only when on, and only our own taps run', asy
   assert.strictEqual(sent.pop(), 'plain');
   buttons.setOn(false);
 });
+
+test('game buttons only work during their own round', async () => {
+  const { wrap } = require('../whatsapp/play/buttons');
+  const g = { type: 'blackjack', phase: 'playing', roundId: 1 };
+  let sent;
+  const sock = { sendMessage: async (j, c) => { sent = c; return { key: { id: 'GAME' } }; } };
+  buttons.setOn(true);
+  await wrap(sock, 'c', () => g).sendMessage('c', { text: '*hit* or *stand*?' });
+  assert.strictEqual(sent.replyButtons.buttons.length, 2);
+  assert.strictEqual(getText(tap('GAME', 'hit')), 'hit');
+  g.roundId = 2;
+  assert.strictEqual(getText(tap('GAME', 'hit')), '');
+  buttons.setOn(false);
+});

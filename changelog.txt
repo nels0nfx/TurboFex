@@ -1,3 +1,8 @@
+TurboFex v3.6.4 - Category and game buttons
+CHANGED IN 3.6.4
+- NEW (game buttons when buttons are on; a second copy button style in the test)
+- CHANGED (the menu shows the categories as buttons)
+
 TurboFex v3.6.3 - Optional buttons
 CHANGED IN 3.6.3
 - NEW (buttons on, off and test; text stays the default; buttons for menu, alive, dashboard link and pairing code)
