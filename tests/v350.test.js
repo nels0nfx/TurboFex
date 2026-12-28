@@ -32,7 +32,7 @@ const ctx = (over) => {
 test('status: no saved contacts is said plainly, nothing is posted', async () => {
   const c = ctx({ rest: 'Hello' });
   await posting.repost.run(c);
-  assert.match(c.said[0], /saved contacts/);
+  assert.match(c.said[0], /no contacts/);
   assert.strictEqual(sent.length, 0);
 });
 
@@ -106,4 +106,24 @@ test('song finder: a match, no match, and a used-up limit', async () => {
   assert.strictEqual((await findsong.find(Buffer.from('x'), answer({ status: 'success', result: { title: 'T', artist: 'A' } }))).title, 'T');
   assert.deepStrictEqual(await findsong.find(Buffer.from('x'), answer({ status: 'success', result: null })), {});
   assert.strictEqual((await findsong.find(Buffer.from('x'), answer({ status: 'error', error: { error_code: 901 } }))).error, 'limit');
+});
+
+test('12-hour time: typed with or without a space, shown with AM and PM', () => {
+  const clock = require('../core/clock');
+  assert.strictEqual(clock.parseHHMM('6:30pm'), '18:30');
+  assert.strictEqual(clock.parseHHMM('12am'), '00:00');
+  assert.strictEqual(clock.parseHHMM('18:30'), '18:30');
+  assert.strictEqual(clock.to12('00:05'), '12:05 AM');
+  assert.strictEqual(clock.joinAmPm('remind 6:30 pm call at 5 pm'), 'remind 6:30pm call at 5 pm');
+  assert.strictEqual(clock.joinAmPm('amute 10 pm 6 am'), 'amute 10pm 6am');
+  assert.strictEqual(clock.joinAmPm('awayhours 10 pm - 8 am Sleeping'), 'awayhours 10pm - 8am Sleeping');
+  assert.strictEqual(clock.joinAmPm('schedule monthly 1 9 am Rent'), 'schedule monthly 1 9am Rent');
+});
+
+test('status: an empty contact list is asked from WhatsApp again', async () => {
+  const asked = [];
+  const s = { ...sock, authState: { keys: { set: async () => {} } }, resyncAppState: async (c) => { asked.push(...c); names.learnContacts([{ id: '999@lid', phoneNumber: '2347033333333@s.whatsapp.net', name: 'Cy' }]); } };
+  await statuspost.loadContacts(s, true);
+  assert.deepStrictEqual(asked, ['critical_unblock_low']);
+  assert.ok(statuspost.contacts(s).includes('2347033333333@s.whatsapp.net'));
 });

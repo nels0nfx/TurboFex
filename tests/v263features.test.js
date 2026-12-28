@@ -124,9 +124,9 @@ test('digest: the text, the command and the sending', async () => {
   assert.match(text, /Commands used/);
   assert.match(digest.build('weekly'), /Weekly summary/);
   const c = cmd('../commands/digest', 'digest');
-  assert.match((await run(c, ['daily', '25:00']))[0], /look like 20:00/);
+  assert.match((await run(c, ['daily', '25:00']))[0], /look like 8pm/);
   assert.match((await run(c, ['weekly', 'xyz']))[0], /Which day/);
-  assert.match((await run(c, ['weekly', 'fri', '18:30']))[0], /every Friday at 18:30/);
+  assert.match((await run(c, ['weekly', 'fri', '18:30']))[0], /every Friday at 6:30 PM/);
   assert.deepStrictEqual([features.data.digest.mode, features.data.digest.day, features.data.digest.time], ['weekly', 'fri', '18:30']);
   assert.match((await run(c, ['now']))[0], /Weekly summary/);
   await run(c, ['daily', '00:00']);
@@ -158,10 +158,10 @@ test('away hours: the window works across midnight', () => {
 
 test('awayhours command: set, show, text, on and off', async () => {
   const c = cmd('../commands/awayhours', 'awayhours');
-  assert.match((await run(c, ['25:00-08:00']))[0], /must look like 22:00-08:00/, 'a bad time shows the help');
+  assert.match((await run(c, ['25:00-08:00']))[0], /must look like 10pm-8am/, 'a bad time shows the help');
   const set = (await run(c, ['22:00-08:00', 'Asleep.', 'Back', 'after', '{end}.']))[0];
   assert.match(set, /ON/);
-  assert.match(set, /Back after 08:00\./);
+  assert.match(set, /Back after 8:00 AM\./);
   assert.strictEqual(features.data.away.on, true);
   assert.match((await run(c, ['10:00-10:00']))[0], /same time/);
   assert.match((await run(c, ['text', 'Gone', 'fishing']))[0], /saved/);
@@ -183,7 +183,7 @@ test('away hours: one message per person every 12 hours, only in private chats, 
     assert.strictEqual(await away.maybeAway(ctx()), false, 'daytime: nothing');
     night('23:00');
     assert.strictEqual(await away.maybeAway(ctx()), true);
-    assert.strictEqual(sent[0].content.text, 'Back after 08:00.');
+    assert.strictEqual(sent[0].content.text, 'Back after 8:00 AM.');
     assert.strictEqual(await away.maybeAway(ctx()), false, 'the same person is not answered twice');
     assert.strictEqual(await away.maybeAway(ctx(), Date.now() + 13 * 3600 * 1000), true, 'after 12 hours again');
     reset();

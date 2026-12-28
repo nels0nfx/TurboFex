@@ -177,11 +177,11 @@ test('amute: close, open, both, off, and the old names keep their meaning', asyn
   const am = () => store.getGroup(jid).autoMute;
   assert.match(last(await run('amute', '', { jid })), /Closes at:\* \*OFF\*/);
 
-  assert.match(last(await run('amute', '22:00', { jid })), /close every day at 22:00/);
+  assert.match(last(await run('amute', '22:00', { jid })), /close every day at 10:00 PM/);
   assert.deepStrictEqual([am().mute, am().unmute], ['22:00', null]);
-  assert.match(last(await run('aunmute', '06:00', { jid, cmdName: 'aunmute' })), /open every day at 06:00/);
+  assert.match(last(await run('aunmute', '06:00', { jid, cmdName: 'aunmute' })), /open every day at 6:00 AM/);
   assert.deepStrictEqual([am().mute, am().unmute], ['22:00', '06:00']);
-  assert.match(last(await run('amute', '', { jid })), /Closes at:\* \*22:00\*[\s\S]*Opens at:\* \*06:00\*/);
+  assert.match(last(await run('amute', '', { jid })), /Closes at:\* \*10:00 PM\*[\s\S]*Opens at:\* \*6:00 AM\*/);
 
   await run('amute', 'close off', { jid });
   assert.deepStrictEqual([am().mute, am().unmute], [null, '06:00']);
@@ -191,11 +191,11 @@ test('amute: close, open, both, off, and the old names keep their meaning', asyn
   await run('amute', 'open 07:15', { jid });
   assert.strictEqual(am().unmute, '07:15');
 
-  assert.match(last(await run('quiettime', '21:00 05:00', { jid, cmdName: 'quiettime' })), /closes at \*21:00\* and opens at \*05:00\*/);
+  assert.match(last(await run('quiettime', '21:00 05:00', { jid, cmdName: 'quiettime' })), /closes at \*9:00 PM\* and opens at \*5:00 AM\*/);
   assert.deepStrictEqual([am().mute, am().unmute], ['21:00', '05:00']);
   assert.match(last(await run('amute', '25:00', { jid })), /not a time/);
   assert.match(last(await run('amute', '10:00 10:00', { jid })), /not a time/);
-  assert.match(last(await run('amute', 'open 9am', { jid })), /not a time/);
+  assert.match(last(await run('amute', 'open 9xm', { jid })), /not a time/);
   assert.deepStrictEqual([am().mute, am().unmute], ['21:00', '05:00'], 'wrong input changes nothing');
 
   await run('amute', 'remind 10', { jid });
@@ -250,7 +250,7 @@ test('the reminder goes out N minutes before closing, tags everybody without nam
   await scheduler.tick(sock); restore();
   const r = sent.filter((s) => s.j === jid);
   assert.strictEqual(r.length, 1);
-  assert.match(r[0].c.text, /The group closes in 10 minutes\* _\(at 22:00\)_/);
+  assert.match(r[0].c.text, /The group closes in 10 minutes\* _\(at 10:00 PM\)_/);
   assert.deepStrictEqual(r[0].c.mentions, [M(1), M(2), M(3)], 'everybody is tagged');
   assert.ok(!/@\d{6,}/.test(r[0].c.text), 'no numbers are shown (a hidden tag)');
   assert.ok(!sent.some((s) => s.setting), 'the group is not closed yet');
@@ -276,7 +276,7 @@ test('the reminder before opening, a late bot still sends it, a reminder across 
   await scheduler.tick(sock); restore();
   const mine = () => sent.filter((s) => s.j === jid && s.c?.text);
   assert.strictEqual(mine().length, 1);
-  assert.match(mine()[0].c.text, /The group opens in 10 minutes\* _\(at 00:05\)_/);
+  assert.match(mine()[0].c.text, /The group opens in 10 minutes\* _\(at 12:05 AM\)_/);
   restore = at('00:01'); // after midnight: still the same one, not again
   await scheduler.tick(sock); restore();
   assert.strictEqual(mine().length, 1);

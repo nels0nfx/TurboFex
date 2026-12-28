@@ -47,7 +47,7 @@ test('scheduled messages: add to your own chat, a number or a group, then remove
   const all = store.schedules();
   assert.deepStrictEqual(all.map((s) => [s.jid, s.repeat.kind, s.by]), [['2348000000000@s.whatsapp.net', 'once', 'owner'], ['123-456@g.us', 'weekly', 'owner'], ['2347012223333@s.whatsapp.net', 'monthly', 'owner']]);
   const items = fieldIn(await owner.snapshot(env), 'schedList').items;
-  assert.match(items[0].title, /Your own chat/); assert.match(items[1].title, /Family · Fri at 09:00/); assert.strictEqual(items[2].text, 'Rent');
+  assert.match(items[0].title, /Your own chat/); assert.match(items[1].title, /Family · Fri at 9:00 AM/); assert.strictEqual(items[2].text, 'Rent');
   assert.strictEqual((await set({ schedList: [items[0].id] })).ok, true);
   assert.strictEqual(store.schedules().length, 2);
   assert.match(told[told.length - 1], /removed 1/);

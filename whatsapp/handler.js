@@ -23,6 +23,8 @@ const watermark = require('./watermark');
 const fmt = require('./format');
 const fonts = require('../core/fonts');
 const plainStyle = require('./plain');
+const TIMED = new Set(['remind', 'later', 'vanish', 'statusplan', 'schedule', 'amute', 'awayhours', 'digest']); // commands that take a time
+const clock = require('../core/clock');
 const ratelimit = require('./ratelimit');
 const stats = require('./stats');
 const levels = require('./levels');
@@ -353,6 +355,7 @@ async function handleMessageInner(sock, msg) {
     return;
   }
   if (cmd.deniedIn && cmd.deniedIn(jid)) return; // a plugin the owner switched off in this group: no answer at all
+  if (TIMED.has(cmd.name)) { body = clock.joinAmPm(body); args = body.split(/\s+/).slice(1); } // "6:30 pm" is one time
   const rest = body.slice((rawName || '').length).trim(); // everything after the command, keeps new lines
 
   let r;

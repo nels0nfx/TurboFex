@@ -268,9 +268,9 @@ test('announce tags everybody quietly, quiettime sets and clears the night times
 
   const jid = newGroup();
   assert.match(last(await run('quiettime', '', { jid })), /OFF/);
-  assert.match(last(await run('quiettime', '22:00 06:00', { jid })), /closes at \*22:00\* and opens at \*06:00\*/);
+  assert.match(last(await run('quiettime', '22:00 06:00', { jid })), /closes at \*10:00 PM\* and opens at \*6:00 AM\*/);
   assert.deepStrictEqual([store.getGroup(jid).autoMute.mute, store.getGroup(jid).autoMute.unmute], ['22:00', '06:00']);
-  assert.match(last(await run('quiettime', '', { jid })), /Closes at:\* \*22:00\*[\s\S]*Opens at:\* \*06:00\*/);
+  assert.match(last(await run('quiettime', '', { jid })), /Closes at:\* \*10:00 PM\*[\s\S]*Opens at:\* \*6:00 AM\*/);
   assert.match(last(await run('quiettime', '25:00 06:00', { jid })), /not a time/);
   await run('quiettime', 'off', { jid });
   assert.deepStrictEqual([store.getGroup(jid).autoMute.mute, store.getGroup(jid).autoMute.unmute], [null, null]);

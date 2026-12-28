@@ -214,7 +214,7 @@ test('iss, earthquake, holiday, sunrise and apod read their services', async () 
     assert.ok(eq.indexOf('M 6.2') < eq.indexOf('M 5.1'), 'strongest first');
     assert.match((await run(find(lookups, 'holiday'), 'ng')).text, /Christmas Day/);
     const sun = (await run(find(lookups, 'sunrise'), 'Lagos')).text;
-    assert.match(sun, /Sunrise:\* 06:40/, 'shown in the city time zone (UTC+1)');
+    assert.match(sun, /Sunrise:\* 6:40 AM/, 'shown in the city time zone (UTC+1)');
     assert.match(sun, /Daylight:\* 12h 20m/);
     assert.ok((await run(find(lookups, 'apod'))).sent[0].image);
   });

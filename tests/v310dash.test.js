@@ -61,7 +61,7 @@ test('extra owners, auto replies, away and look', async () => {
   assert.strictEqual(features.data.away.start, '21:30');
   assert.strictEqual(store.getFont(), 'bold');
   assert.match(told[0], /2347055555555/);
-  assert.match((await set({ awayStart: '99' })).error, /22:00/);
+  assert.match((await set({ awayStart: '99' })).error, /10pm/);
   assert.strictEqual((await set({ privateReplies: [['a', 'b'], ['A', 'c']] })).ok, false);
 });
 

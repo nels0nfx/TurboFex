@@ -1,3 +1,8 @@
+TurboFex v3.5.1 - Contacts for statuses, 12-hour time
+CHANGED IN 3.5.1
+- FIXED (posting a status now gets your contacts from WhatsApp)
+- CHANGED (times are shown as 12-hour, and you can type 6pm or 6:30pm)
+
 TurboFex v3.5.0 - Status tools and everyday tools
 CHANGED IN 3.5.0
 - NEW (schedule your own statuses, repost to your status, post a video link to it, and see who viewed)
