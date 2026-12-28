@@ -1,3 +1,10 @@
+TurboFex v3.6.2 - Full screen call video
+CHANGED IN 3.6.2
+- NEW (anticall delay: choose how many seconds the bot waits before it picks up)
+- CHANGED (audio and video answering work together; only reject or block switches them off)
+- CHANGED (call videos fill the whole screen; save your video again)
+- FIXED (the loading reaction now shows while a call video or audio is saved)
+
 TurboFex v3.6.1 - Call answering fixed
 CHANGED IN 3.6.1
 - FIXED (calls were still rejected after saving a video or audio)

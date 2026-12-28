@@ -25,7 +25,7 @@ test('a video call gets the video, a voice call the audio, both are hung up and 
   ca.save('audio', Buffer.from('a'));
   for (const [isVideo, n, want] of [[true, '2348011110001', ['video', 'audio']], [false, '2348011110002', ['audio']]]) {
     made.length = 0;
-    store.setAnticall(isVideo ? 'video' : 'audio');
+    store.setAnticall('answer');
     const s = sockFor(); const o = offerFor(isVideo, n);
     await ca.onIncoming(s, lib, o);
     assert.deepStrictEqual(made, want);
@@ -37,7 +37,7 @@ test('a video call gets the video, a voice call the audio, both are hung up and 
 
 test('with nothing saved for that kind of call it is rejected with the text message', async () => {
   ca.remove('video');
-  store.setAnticall('video');
+  store.setAnticall('answer');
   const s = sockFor(); const o = offerFor(true, '2348011110003');
   await ca.onIncoming(s, lib, o);
   assert.strictEqual(o.rejected, 1);
@@ -45,7 +45,7 @@ test('with nothing saved for that kind of call it is rejected with the text mess
   assert.strictEqual(s.sent[0].text, store.DEFAULT_ANTICALL_TEXT);
 });
 
-test('if the server cannot answer calls, video mode still rejects them', async () => {
+test('if the server cannot answer calls, answer mode still rejects them', async () => {
   const s = sockFor();
   ca.setLoaderForTests(async () => { throw new Error('not installed'); });
   await ca.attach(s);
@@ -55,18 +55,57 @@ test('if the server cannot answer calls, video mode still rejects them', async (
   store.setAnticall('off');
 });
 
-test('the picture keeps its shape and uses even numbers', () => {
-  assert.deepStrictEqual(ca.frameSize(720, 1280), { width: 360, height: 640 });
-  assert.deepStrictEqual(ca.frameSize(1920, 1080), { width: 640, height: 360 });
+test('the picture has the shape of a tall phone screen', () => {
+  assert.deepStrictEqual(ca.FRAME, { width: 360, height: 800 });
 });
 
-test('only the kind of call that is switched on is answered', async () => {
+test('saving a file shows the loading reaction on the command', async () => {
+  const media = require('../whatsapp/media');
+  const cmd = require('../commands/anticall');
+  const real = media.download;
+  media.download = () => new Promise((r) => setTimeout(() => r(Buffer.from('a')), 40)); // a real download takes a moment
+  const s = sockFor(); s.ev = new EventEmitter();
+  const msg = { key: { remoteJid: 'x@s.whatsapp.net', id: '1' }, message: { extendedTextMessage: { text: '.anticall audio', contextInfo: { stanzaId: '2', participant: 'x@s.whatsapp.net', quotedMessage: { audioMessage: {} } } } } };
+  try {
+    await cmd.run({ sock: s, msg, jid: 'x@s.whatsapp.net', botIds: [], args: ['audio'], rest: 'audio', prefix: '.', reply: async () => {} });
+    await new Promise((r) => setTimeout(r, 30));
+  } finally {
+    media.download = real;
+    store.setAnticall('off');
+  }
+  assert.ok(s.sent.some((c) => c.react && c.react.text === '\u23f3'));
+});
+
+test('reject switches audio and video answering off', async () => {
   ca.save('audio', Buffer.from('a'));
-  store.setAnticall('video');
-  const s = sockFor(); const o = offerFor(false, '2348011110005');
-  await ca.onIncoming(s, lib, o);
-  assert.strictEqual(o.accepted, null);
-  assert.strictEqual(o.rejected, 1);
+  ca.save('video', Buffer.from('v'), { width: 360, height: 800 });
+  store.setAnticall('reject');
+  for (const isVideo of [true, false]) {
+    const o = offerFor(isVideo, '2348011110005');
+    await ca.onIncoming(sockFor(), lib, o);
+    assert.strictEqual(o.accepted, null);
+  }
+  const s = sockFor();
+  await guard.handleCalls(s, [{ id: 'z', from: '2348011110007@s.whatsapp.net', status: 'offer' }]);
+  assert.strictEqual(s.rejected, 1);
+});
+
+test('the bot waits the chosen delay, and leaves a call that stopped ringing', async () => {
+  store.setAnticall('answer');
+  ca.save('audio', Buffer.from('a'));
+  ca.setDelay(1);
+  const started = Date.now();
+  const o = offerFor(false, '2348011110008');
+  await ca.onIncoming(sockFor(), lib, o);
+  assert.ok(Date.now() - started >= 950);
+  assert.ok(o.accepted);
+  const gone = offerFor(false, '2348011110009');
+  const s = sockFor();
+  await ca.onIncoming(s, lib, gone, () => false);
+  assert.strictEqual(gone.accepted, null);
+  assert.strictEqual(s.sent.length, 0);
+  ca.setDelay(0);
+  store.setAnticall('off');
 });
 
 test('switching on from a command (a copy of the connection) also covers the real connection', async () => {
@@ -76,7 +115,7 @@ test('switching on from a command (a copy of the connection) also covers the rea
   const real = sockFor(); real.ev = new EventEmitter();
   await ca.attach(real); // at connect, anti-call off: nothing is built
   assert.strictEqual(ca.ready(real), false);
-  store.setAnticall('audio');
+  store.setAnticall('answer');
   await ca.attach(Object.create(real));
   assert.strictEqual(ca.ready(real), true);
   assert.strictEqual(built, real);
