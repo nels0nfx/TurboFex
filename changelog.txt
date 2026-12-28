@@ -1,3 +1,9 @@
+TurboFex v3.6.0 - Calls answered with your video or audio
+CHANGED IN 3.6.0
+- NEW (anticall answer: video calls get your saved video, voice calls get your saved audio, then the bot hangs up)
+- NEW (anticall video / anticall audio: reply to a file to save it)
+- CHANGED (the WhatsApp library is now Baileys 7.3.1, a security release)
+
 TurboFex v3.5.1 - Contacts for statuses, 12-hour time
 CHANGED IN 3.5.1
 - FIXED (posting a status now gets your contacts from WhatsApp)

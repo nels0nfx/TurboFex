@@ -13,7 +13,7 @@ test('the installed WhatsApp library has every function and value the bot uses',
 });
 
 test('the WhatsApp library is pinned to one exact version (no ^ or ~), so a server never gets a surprise update', () => {
-  const v = require('../package.json').dependencies['@whiskeysockets/baileys'];
+  const v = require('../package.json').dependencies.baileys;
   assert.match(v, /^\d+\.\d+\.\d+(-rc\d+)?$/);
   assert.strictEqual(baileys.version(), v, 'the installed version is the pinned one');
 });

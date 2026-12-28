@@ -508,6 +508,7 @@ async function startWhatsApp() {
     for (const msg of messages) {
       require('../core/repair').noteMessage(msg); // notes which chats cannot be decrypted (for .repair)
       try { require('./statuspost').onMessage(msg); } catch (e) { console.error('Status views:', e.message); } // the owner's own statuses and likes on them
+      if (msg.statusKind && msg.key.remoteJid !== 'status@broadcast') continue; // a group or channel status is not a chat message
       // WhatsApp statuses (auto view / like / save)
       if (msg.key.remoteJid === 'status@broadcast') {
         status.handleStatus(sock, msg).catch((e) => console.error('Status error:', e.message));
@@ -575,6 +576,8 @@ async function startWhatsApp() {
       console.error('Group event error:', err);
     }
   });
+
+  require('./callanswer').attach(sock); // does nothing unless anti-call is set to answer
 
   sock.ev.on('call', (calls) => {
     if (alive()) adminguard.handleCalls(sock, calls).catch((e) => console.error('Call handler error:', e.message));
