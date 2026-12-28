@@ -73,3 +73,22 @@ test('the real fetch step writes only inside the new bot folders', async () => {
   assert.ok(fs.existsSync(path.join(root, 'accounts', 'shop', 'data', 'session-id.json')));
   assert.deepEqual(fs.existsSync(mainData) ? fs.readdirSync(mainData).sort() : [], before);
 });
+
+test('removing deletes only that bot: folder, old copies and database space', async () => {
+  const root = tmp();
+  for (const d of ['accounts/shop/data', 'accounts/shop2/data', 'accounts/removed/shop-1', 'accounts/removed/shop-2-1', 'session']) fs.mkdirSync(path.join(root, d), { recursive: true });
+  bm.change('shop', { removed: true }, root);
+  assert.equal(bm.leftover('shop', root), true);
+  const gone = [];
+  const quick = { root, env: { DATABASE_URL: 'x' }, minMs: 0, pollMs: 10, forget: async (s) => gone.push(s) };
+  fs.writeFileSync(path.join(root, 'accounts/shop/data/.bot.lock'), '{}');
+  assert.equal(await bm.purge('shop', { ...quick, waitMs: 50 }), 'still-running');
+  assert.ok(fs.existsSync(path.join(root, 'accounts/shop')));
+  fs.rmSync(path.join(root, 'accounts/shop/data/.bot.lock'));
+  assert.equal(await bm.purge('shop', quick), 'done');
+  assert.deepEqual(gone, ['accounts/shop']);
+  assert.equal(fs.existsSync(path.join(root, 'accounts/shop')), false);
+  assert.deepEqual(fs.readdirSync(path.join(root, 'accounts/removed')), ['shop-2-1']);
+  assert.ok(fs.existsSync(path.join(root, 'accounts/shop2')) && fs.existsSync(path.join(root, 'session')));
+  await assert.rejects(bm.purge('main', quick));
+});

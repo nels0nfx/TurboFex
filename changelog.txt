@@ -1,3 +1,7 @@
+TurboFex v3.7.0 - removing a bot deletes its files
+CHANGED IN 3.7.0
+- CHANGED: removing an added bot now deletes all its files. It cannot be undone.
+
 TurboFex v3.6.9 - add more bots with a command
 CHANGED IN 3.6.9
 - NEW: add, list, stop, start, relink and remove extra bots from your main bot.
