@@ -14,7 +14,7 @@ test('text is the default, buttons only when on, and only our own taps run', asy
   assert.strictEqual(sent.pop(), 'plain');
   buttons.setOn(true);
   await buttons.reply(ctx, content, 'plain');
-  assert.strictEqual(sent.pop(), content);
+  assert.strictEqual(sent.pop().list.sections[0].rows[0].id, '.ping'); // a list: the sender can tap it
   assert.strictEqual(getText(tap('OURS', '.ping')), '.ping');
   assert.strictEqual(getText(tap('OTHER', '.ping')), '');
   assert.strictEqual(getText(tap('OURS', '.restart')), '');
@@ -31,7 +31,7 @@ test('game buttons only work during their own round', async () => {
   const sock = { sendMessage: async (j, c) => { sent = c; return { key: { id: 'GAME' } }; } };
   buttons.setOn(true);
   await wrap(sock, 'c', () => g).sendMessage('c', { text: '*hit* or *stand*?' });
-  assert.strictEqual(sent.replyButtons.buttons.length, 2);
+  assert.strictEqual(sent.list.sections[0].rows.length, 2);
   assert.strictEqual(getText(tap('GAME', 'hit')), 'hit');
   g.roundId = 2;
   assert.strictEqual(getText(tap('GAME', 'hit')), '');

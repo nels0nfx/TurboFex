@@ -1,3 +1,7 @@
+TurboFex v3.6.7 - Buttons you can tap
+CHANGED IN 3.6.7
+- FIXED (choices are sent as lists, because WhatsApp greys out quick buttons on your own messages)
+
 TurboFex v3.6.6 - Button taps and More
 CHANGED IN 3.6.6
 - FIXED (more kinds of button replies are read)
