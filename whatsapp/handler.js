@@ -140,6 +140,14 @@ async function getRoles(sock, msg, jid, isGroup) {
   };
 }
 
+// A group status only goes through anti group status: never through commands, chat replies or the other rules
+async function moderateGroupStatus(sock, msg) {
+  const jid = msg.key.remoteJid;
+  if (!msg.message || !String(jid).endsWith('@g.us') || store.getGroup(jid).antigstatusMode === 'off') return false;
+  if (ignored.isIgnored(jid) || require('../core/fleet').pausedReason()) return false;
+  return runProtections({ sock, msg, jid, text: '', getRoles: () => getRoles(sock, msg, jid, true) });
+}
+
 async function handleMessageInner(sock, msg) {
   if (!msg.message) {
     // WhatsApp sent a message but not its content (typical for view-once on a linked device): tell the watcher, do not stay silent
@@ -595,4 +603,4 @@ async function runText(sock, jid, text) {
 
 const resolveCommand = (word, jid) => cmdnames.lookup(word, cmdnames.langOf(jid), commands) || null;
 
-module.exports = { handleMessage, diag, idle, runText, isKnownCommand, resolveCommand };
+module.exports = { moderateGroupStatus, handleMessage, diag, idle, runText, isKnownCommand, resolveCommand };

@@ -8,7 +8,7 @@ const brand = require('../core/brand');
 const scheduler = require('../core/scheduler');
 const meta = require('./metadata');
 const { withTimeout } = require('./timeout');
-const { handleMessage, diag, isKnownCommand } = require('./handler');
+const { handleMessage, moderateGroupStatus, diag, isKnownCommand } = require('./handler');
 const { handleParticipants } = require('./events');
 const sent = require('./sent');
 const outbox = require('./outbox');
@@ -508,7 +508,11 @@ async function startWhatsApp() {
     for (const msg of messages) {
       require('../core/repair').noteMessage(msg); // notes which chats cannot be decrypted (for .repair)
       try { require('./statuspost').onMessage(msg); } catch (e) { console.error('Status views:', e.message); } // the owner's own statuses and likes on them
-      if (msg.statusKind && msg.key.remoteJid !== 'status@broadcast') continue; // a group or channel status is not a chat message
+      if (msg.statusKind && msg.key.remoteJid !== 'status@broadcast') { // a group or channel status is not a chat message
+        // ...but anti group status still has to see the ones posted in a group
+        if (msg.statusKind === 'group' && !msg.key.fromMe && !replay.isReplay(msg)) moderateGroupStatus(sock, msg).catch((e) => console.error('Anti group status:', e.message));
+        continue;
+      }
       // WhatsApp statuses (auto view / like / save)
       if (msg.key.remoteJid === 'status@broadcast') {
         status.handleStatus(sock, msg).catch((e) => console.error('Status error:', e.message));
