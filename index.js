@@ -62,6 +62,8 @@ if (process.env.FLASH_CHILD === '1') {
     });
 } else {
   const accountsMod = require('./core/accounts');
+  // Fewer memory pools for the bot process (Linux): freed memory is reused instead of piling up. A value you set yourself wins.
+  process.env.MALLOC_ARENA_MAX = process.env.MALLOC_ARENA_MAX || '2';
   const brand = require('./core/brand');
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   let current = null; // what is running now: { kind: 'one' | 'many', halt(sig), has(name), add(accounts) }
