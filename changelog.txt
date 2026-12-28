@@ -1,3 +1,8 @@
+TurboFex v3.6.9 - Add accounts with a command
+CHANGED IN 3.6.9
+- NEW addacc adds another account from its session ID; accounts lists them (main owner, private chat)
+- FIXED (the same number is not linked to two accounts, and an extra account cannot rewrite the program files)
+
 TurboFex v3.6.8 - Less memory
 CHANGED IN 3.6.8
 - CHANGED (the bot uses less memory on Linux servers; no feature is changed)

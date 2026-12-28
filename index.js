@@ -99,7 +99,7 @@ if (process.env.FLASH_CHILD === '1') {
 
   // A new session ID added to session_id.txt (or a new accounts.json) is picked up while the bot runs: the new account is
   // started at once and the running ones are not touched. (A bot that ran as ONE account restarts once to become several.)
-  const watched = [path.join(ROOT, 'session_id.txt'), path.join(ROOT, 'accounts.json')];
+  const watched = [path.join(ROOT, 'session_id.txt'), path.join(ROOT, 'accounts.json'), path.join(ROOT, 'accounts', 'registry.json')];
   const stamp = () => watched.map((f) => { try { return fs.statSync(f).mtimeMs; } catch (err) { return 0; } }).join('|');
   let lastStamp = stamp();
   const watcher = setInterval(async () => {

@@ -1,6 +1,6 @@
 <div align="center">
 
-# ⚡ TurboFex v3.6.8
+# ⚡ TurboFex v3.6.9
 
 **A multi-purpose WhatsApp bot (Baileys) that you deploy yourself: downloads, AI chat, tools, stickers, games, automation and group management.**
 
@@ -203,7 +203,16 @@ Some plugins come with the bot. TurboFex adds them for you (new bots and every u
 
 You can run more than one WhatsApp number (more than one bot) from the same folder. Each account is its own bot with **its own login, settings and data**; nothing is shared, so they cannot overwrite each other.
 
-**The easy way: add the next session ID to `session_id.txt`.** Keep the line that is already there and put the new session ID on a **new line below it**:
+**With a command (easiest).** From your main bot, in a private chat:
+
+```
+.addacc TFX-AB2C-DE3F-GH4J shop
+.accounts
+```
+
+The name is optional. If the ID expired before the account linked, send `.addacc` again with a new ID and the same name.
+
+**By file: add the next session ID to `session_id.txt`.** Keep the line that is already there and put the new session ID on a **new line below it**:
 
 ```
 SESSION_ID=TFX-K7M2-9QXA-4BNP

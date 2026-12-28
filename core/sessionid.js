@@ -218,6 +218,12 @@ async function restore(config, log = console.log, fetchFn = globalThis.fetch, op
     return 'failed';
   }
 
+  const other = require('./addaccount').numberTaken(creds);
+  if (other) {
+    log(`⚠️ This number is already linked to the account "${other}". It was not linked a second time.`);
+    return 'failed';
+  }
+
   try {
     if (hasFiles(config.sessionDir)) {
       // a different login (or leftovers) is in the way: keep a copy aside, never mix two accounts in one folder
