@@ -1,7 +1,7 @@
 {
- "generated": "2026-12-28",
+ "generated": "2026-12-29",
  "bot": {
-  "version": "3.7.1",
+  "version": "3.7.2",
   "commands": 238,
   "all": 439,
   "categories": 13

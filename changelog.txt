@@ -1,3 +1,7 @@
+TurboFex v3.7.2 - auto bio keeps your bio
+CHANGED IN 3.7.2
+- FIXED: auto bio now keeps the bio you wrote on WhatsApp and adds the time and date to it.
+
 TurboFex v3.7.1 - delete fixes
 CHANGED IN 3.7.1
 - CHANGED: anti group status and protection deletes are sent in an updated way.
