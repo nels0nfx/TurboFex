@@ -81,8 +81,46 @@ const savedByLike = new Map(); // status id -> time: a like only ever saves a st
 // the owner reacted to a status from their own phone: saves it, same as replying "save" (whatsapp/statusreply.js), but
 // through a like instead of a reply. Does nothing unless savestatus is ON, the reaction is a real like (not taken back),
 // and the status it points to is still in the cache above.
-async function handleOwnReaction(sock, reaction, cfg) {
-  if (!cfg.saveOnLike || !reaction || !reaction.text) return; // off, or the like was removed rather than added
+const firstLike = new Map(); // status id -> { at, by }: the first of two likes
+const reposted = new Set();
+const DOUBLE_MS = 60 * 1000;
+// two likes on one status within a minute (like, unlike, like again) put it on the owner's status
+async function repostOnDoubleLike(sock, id, by) {
+  if (reposted.has(id)) return;
+  const hit = likeCache.get(id);
+  if (!hit || Date.now() - hit.at > LIKE_CACHE_MS) return;
+  const first = firstLike.get(id);
+  if (!first || Date.now() - first.at > DOUBLE_MS) {
+    firstLike.set(id, { at: Date.now(), by });
+    if (firstLike.size > 300) firstLike.delete(firstLike.keys().next().value);
+    return;
+  }
+  if (first.by === by) return; // the same like delivered again
+  firstLike.delete(id);
+  reposted.add(id);
+  if (reposted.size > 500) reposted.clear();
+  const to = normalize(sock, store.statusCfg().saveTo) || ownerChat(sock);
+  try {
+    const m = media.unwrap(hit.msg.message) || {};
+    const kind = m.imageMessage ? 'image' : m.videoMessage ? 'video' : null;
+    const words = m.conversation || m.extendedTextMessage?.text;
+    if (!kind && !words) return void (await sock.sendMessage(to, { text: '⚠️ Only a picture, video or text status can be reposted.' }));
+    const content = kind
+      ? { [kind]: await media.download(sock, hit.msg, media.KEEP_BYTES), caption: m[`${kind}Message`].caption || undefined }
+      : { text: words.slice(0, 700) };
+    await require('./statuspost').post(sock, content);
+    await sock.sendMessage(to, { text: '✅ Reposted to your status.' });
+  } catch (err) {
+    reposted.delete(id);
+    console.error('Reposting a double-liked status failed:', err.message);
+    await sock.sendMessage(to, { text: '⚠️ That status could not be reposted.' }).catch(() => {});
+  }
+}
+
+async function handleOwnReaction(sock, reaction, cfg, by) {
+  if (!reaction || !reaction.text) return; // the like was removed rather than added
+  if (cfg.repostOnLike && reaction.key?.id) await repostOnDoubleLike(sock, reaction.key.id, by);
+  if (!cfg.saveOnLike) return;
   const id = reaction.key && reaction.key.id;
   if (!id) return;
   const hit = likeCache.get(id);
@@ -446,9 +484,9 @@ async function handleStatus(sock, msg) {
   // sent from the bot's own WhatsApp number looks like.
   if (msg.key.fromMe && msg.message) {
     const own = media.unwrap(msg.message) || {};
-    if (own.reactionMessage) return void handleOwnReaction(sock, own.reactionMessage, cfg);
+    if (own.reactionMessage) return void handleOwnReaction(sock, own.reactionMessage, cfg, msg.key.id);
   }
-  if (!cfg.view && !cfg.like && !cfg.save && !cfg.saveOnLike) return;
+  if (!cfg.view && !cfg.like && !cfg.save && !cfg.saveOnLike && !cfg.repostOnLike) return;
   // A status the phone could not decrypt arrives WITHOUT its content (messageStubType 2). Before, it was dropped here without a trace,
   // so that person's status was never viewed or liked. A view and a like only need the key (who posted it and its id), not the content.
   const unreadable = !msg.message && msg.messageStubType === 2;
@@ -472,7 +510,7 @@ async function handleStatus(sock, msg) {
     note('lastError', 'a status arrived without its owner');
     return skipped(msg, 'WhatsApp did not say who posted it');
   }
-  if (cfg.saveOnLike && !unreadable) cacheForLike(id, msg, who); // so a like a moment from now can still save this one
+  if ((cfg.saveOnLike || cfg.repostOnLike) && !unreadable) cacheForLike(id, msg, who); // so a like a moment from now can still save this one
   if (id && retrying.has(id)) return; // its next like try is already planned
   const posted = Number(msg.messageTimestamp?.low ?? msg.messageTimestamp) || 0;
   if (posted && Date.now() / 1000 - posted > 24 * 3600) return skipped(msg, 'older than a day'); // it has expired anyway
