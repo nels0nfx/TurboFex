@@ -1,3 +1,8 @@
+TurboFex v3.8.0 - Group Wrapped and football alerts
+CHANGED IN 3.8.0
+- NEW: wrapped, a picture of the year in your group.
+- NEW: football alerts for line-ups, goals and full time.
+
 TurboFex v3.7.2 - auto bio keeps your bio
 CHANGED IN 3.7.2
 - FIXED: auto bio now keeps the bio you wrote on WhatsApp and adds the time and date to it.

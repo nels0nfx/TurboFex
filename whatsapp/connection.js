@@ -318,6 +318,7 @@ async function startWhatsApp() {
         stopWatchdog();
         try { require('./warm').stop(); } catch (err) { /* never a reason to fail */ }
         scheduler.stop();
+        require('./football').stop();
         require('./timed').stop();
         sessionid.forget();
         setup.waitForSession(config, 'invalid');
@@ -375,6 +376,7 @@ async function startWhatsApp() {
       }
       try { store.newHost(); } catch (err) { /* only marks when this bot was first started */ }
       scheduler.start(sock);
+      require('./football').start(sock);
       require('./timed').start(sock); // scheduled statuses, "later" and self-deleting messages
       try { require('./alerts').attach(sock); require('../core/ownerwatch').report('reconnect'); } catch (err) { /* alerts never stop the bot */ } // a connection that opens again and again is reported
       Promise.resolve()
@@ -456,6 +458,7 @@ async function startWhatsApp() {
       try { require('../core/fleet').stop(); } catch (err) { /* never matters */ }
       updatewatch.stop();
       scheduler.stop();
+        require('./football').stop();
       require('./timed').stop();
       try { require('./alerts').detach(); } catch (err) { /* not important */ }
       try {

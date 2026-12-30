@@ -1,6 +1,6 @@
 <div align="center">
 
-# ⚡ TurboFex v3.7.2
+# ⚡ TurboFex v3.8.0
 
 **A multi-purpose WhatsApp bot (Baileys) that you deploy yourself: downloads, AI chat, tools, stickers, games, automation and group management.**
 
@@ -18,8 +18,8 @@
 
 TurboFex is a general-purpose WhatsApp bot. You deploy your own copy and you are its owner. It downloads media, chats with AI, makes stickers, offers tools and games, automates your WhatsApp, and can also manage groups (protection, welcome messages, moderation).
 
-<!-- counts: 238 commands, 13 categories -->
-When you set the bot to public, everybody who messages it can use **238 commands in 13 categories**. You, the owner, have more: settings, diagnostics and all management commands. Send `.menu` to see them all.
+<!-- counts: 239 commands, 13 categories -->
+When you set the bot to public, everybody who messages it can use **239 commands in 13 categories**. You, the owner, have more: settings, diagnostics and all management commands. Send `.menu` to see them all.
 
 > ⚠️ **Please read:** WhatsApp does not officially allow bots, and a number used for a bot can be banned.
 > Use a **spare number** for the bot, never your main one.

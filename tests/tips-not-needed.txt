@@ -364,3 +364,5 @@ bots
 stopbot
 startbot
 removebot
+wrapped
+football

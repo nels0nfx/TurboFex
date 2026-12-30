@@ -1,9 +1,9 @@
 {
- "generated": "2026-12-29",
+ "generated": "2026-12-30",
  "bot": {
-  "version": "3.7.2",
-  "commands": 238,
-  "all": 439,
+  "version": "3.8.0",
+  "commands": 239,
+  "all": 441,
   "categories": 13
  },
  "categories": [
@@ -490,7 +490,7 @@
   {
    "key": "group",
    "title": "Group",
-   "count": 19,
+   "count": 20,
    "commands": [
     {
      "name": "admins",
@@ -567,6 +567,10 @@
     {
      "name": "weeklyrecap",
      "description": "A recap of the last 7 days: messages, top members, busiest day (admins: weeklyrecap on posts it every Sunday)"
+    },
+    {
+     "name": "wrapped",
+     "description": "The year in this group as a picture: wrapped"
     }
    ]
   },
