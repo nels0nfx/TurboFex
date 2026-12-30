@@ -123,3 +123,15 @@ test('switching on from a command (a copy of the connection) also covers the rea
   assert.strictEqual(real.rejected, 0);
   store.setAnticall('off');
 });
+
+test('a group call that rings is joined and played', async () => {
+  ca.save('audio', Buffer.from('a'));
+  store.setAnticall('answer');
+  made.length = 0;
+  const s = sockFor(); const o = offerFor(false, '2348011110009'); o.isGroup = true;
+  await ca.onIncoming(s, lib, o);
+  assert.deepStrictEqual(made, ['audio']);
+  assert.strictEqual(o.rejected, 0);
+  assert.strictEqual(o.hung, 1);
+  store.setAnticall('off');
+});

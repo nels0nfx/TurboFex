@@ -1,3 +1,7 @@
+TurboFex v3.8.5 - anti-call joins group calls
+CHANGED IN 3.8.5
+- CHANGED: anti-call audio and video now join group calls that ring the bot.
+
 TurboFex v3.8.4 - wrapped picture fix
 CHANGED IN 3.8.4
 - FIXED: wrapped sends the picture again instead of only text.
