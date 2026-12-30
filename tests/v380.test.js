@@ -44,3 +44,13 @@ test('wrapped uses the longer message count', () => {
   assert.equal(w.total, 120);
   assert.deepEqual(w.top.map((p) => p.name), ['', 'Ada']);
 });
+
+test('the wrapped command sends a real picture', async (t) => {
+  try { require('sharp'); } catch (err) { return t.skip('no sharp here'); }
+  const g = 'pic384@g.us';
+  groupstats.onMessage(g, '333@lid', 'hi', { name: 'Ada' });
+  let sent;
+  await require('../commands/wrapped').run({ jid: g, msg: {}, groupMetadata: { subject: 'Night party Chat | 18+', participants: [] }, reply: async () => {}, sock: { sendMessage: async (j, c) => { sent = c; } } });
+  assert.ok(Buffer.isBuffer(sent && sent.image), 'a picture, not the text fallback');
+  assert.equal(sent.image.subarray(1, 4).toString(), 'PNG');
+});

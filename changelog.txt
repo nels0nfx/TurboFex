@@ -1,3 +1,7 @@
+TurboFex v3.8.4 - wrapped picture fix
+CHANGED IN 3.8.4
+- FIXED: wrapped sends the picture again instead of only text.
+
 TurboFex v3.8.3 - wrapped counts from the start
 CHANGED IN 3.8.3
 - CHANGED: wrapped counts messages and top talkers from when the bot started counting the group.
