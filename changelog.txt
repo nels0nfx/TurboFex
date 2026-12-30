@@ -1,3 +1,17 @@
+TurboFex v3.8.3 - wrapped counts from the start
+CHANGED IN 3.8.3
+- CHANGED: wrapped counts messages and top talkers from when the bot started counting the group.
+
+TurboFex v3.8.2 - new wrapped picture
+CHANGED IN 3.8.2
+- CHANGED: wrapped has a new, more colourful picture.
+
+TurboFex v3.8.1 - football scores fix and wrapped tags
+CHANGED IN 3.8.1
+- FIXED: football scores load again on hosting servers.
+- CHANGED: football works in private chats and has its own menu section.
+- FIXED: wrapped tags people and shows their names; the picture is sharper.
+
 TurboFex v3.8.0 - Group Wrapped and football alerts
 CHANGED IN 3.8.0
 - NEW: wrapped, a picture of the year in your group.

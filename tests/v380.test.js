@@ -29,3 +29,18 @@ test('football announces each thing once and nothing old', () => {
   assert.match(football.changes(before('in', 1), m('post', 1))[0].text, /Full time/);
   assert.deepEqual(football.changes(before('post', 1), m('post', 1)), []);
 });
+
+test('wrapped finds the person behind the key; football works in private chats', () => {
+  const wrapped = require('../commands/wrapped');
+  const w = wrapped.identify({ top: [{ key: '2348000000001', n: 2, name: '' }], night: null, laugh: null }, [{ id: '2348000000001@s.whatsapp.net' }]);
+  assert.equal(w.top[0].jid, '2348000000001@s.whatsapp.net');
+  assert.equal(w.top[0].label, '+2348000000001');
+  assert.ok(!require('../commands/football').groupOnly);
+});
+
+test('wrapped uses the longer message count', () => {
+  const { sinceStart } = require('../commands/wrapped');
+  const w = sinceStart({ total: 2, people: 1, top: [{ key: '1', n: 2, name: 'Ada' }] }, { 1: 50, 2: 70 }, []);
+  assert.equal(w.total, 120);
+  assert.deepEqual(w.top.map((p) => p.name), ['', 'Ada']);
+});
