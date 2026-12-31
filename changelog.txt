@@ -1,3 +1,8 @@
+TurboFex v3.9.2 - several football leagues at once
+CHANGED IN 3.9.2
+- CHANGED: football on and off accept several leagues in one command.
+- CHANGED: football scores show each match's date and time.
+
 TurboFex v3.9.1 - separate switches for saving statuses
 CHANGED IN 3.9.1
 - CHANGED: saving on like and saving on reply each have their own switch.

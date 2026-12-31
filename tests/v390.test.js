@@ -38,3 +38,23 @@ test('a like that arrives under the poster chat is still recognised', () => {
   assert.equal(status.isOwnStatusLike(like), true);
   assert.equal(status.isOwnStatusLike({ key: { fromMe: false }, message: like.message }), false);
 });
+
+test('several football leagues are switched in one command', async () => {
+  const football = require('../whatsapp/football');
+  const cmd = require('../commands/football');
+  const run = (...args) => cmd.run({ jid: 'multi@g.us', args, reply: async () => {}, prefix: '.' });
+  await run('on', 'epl', 'laliga,', 'ucl');
+  assert.deepEqual(football.leaguesOf('multi@g.us'), ['epl', 'laliga', 'ucl']);
+  await run('off', 'epl', 'ucl');
+  assert.deepEqual(football.leaguesOf('multi@g.us'), ['laliga']);
+  await run('on', 'epl', 'nothing');
+  assert.deepEqual(football.leaguesOf('multi@g.us'), ['laliga']);
+  await run('off');
+  assert.deepEqual(football.leaguesOf('multi@g.us'), []);
+});
+
+test('the match list shows the date and time', () => {
+  const football = require('../whatsapp/football');
+  const line = football.listLine({ date: '2026-12-31T19:30Z', state: 'pre', home: 'Arsenal', away: 'Chelsea' });
+  assert.match(line, /31 Dec, \d{1,2}:30 [AP]M\nArsenal vs Chelsea/);
+});
