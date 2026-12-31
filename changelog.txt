@@ -1,3 +1,8 @@
+TurboFex v3.9.3 - picture and video reposts
+CHANGED IN 3.9.3
+- FIXED: a later packet no longer replaces a saved picture or video status.
+- CHANGED: a failed repost now says why.
+
 TurboFex v3.9.2 - several football leagues at once
 CHANGED IN 3.9.2
 - CHANGED: football on and off accept several leagues in one command.

@@ -108,7 +108,7 @@ async function repostOnDoubleLike(sock, id, by) {
     const m = media.unwrap(hit.msg.message) || {};
     const kind = m.imageMessage ? 'image' : m.videoMessage ? 'video' : null;
     const words = m.conversation || m.extendedTextMessage?.text;
-    if (!kind && !words) return void (await sock.sendMessage(to, { text: '⚠️ Only a picture, video or text status can be reposted.' }));
+    if (!kind && !words) return void (await sock.sendMessage(to, { text: `⚠️ Only a picture, video or text status can be reposted.\n_${Object.keys(m).join(', ').slice(0, 80)}_` }));
     const content = kind
       ? { [kind]: await media.download(sock, hit.msg, media.KEEP_BYTES), caption: m[`${kind}Message`].caption || undefined }
       : { text: words.slice(0, 700) };
@@ -117,7 +117,7 @@ async function repostOnDoubleLike(sock, id, by) {
   } catch (err) {
     reposted.delete(id);
     console.error('Reposting a double-liked status failed:', err.message);
-    await sock.sendMessage(to, { text: '⚠️ That status could not be reposted.' }).catch(() => {});
+    await sock.sendMessage(to, { text: `⚠️ That status could not be reposted.\n_${String(err.message).slice(0, 120)}_` }).catch(() => {});
   }
 }
 
@@ -491,7 +491,9 @@ async function handleStatus(sock, msg) {
     const own = media.unwrap(msg.message) || {};
     if (own.reactionMessage) return void handleOwnReaction(sock, own.reactionMessage, cfg, msg.key.id);
   }
-  if (!msg.key.fromMe && msg.message && !msg.message.protocolMessage && !msg.message.reactionMessage) {
+  // only the real status is kept: extra packets with the same id (keys, context) must not replace the picture or video
+  const body = !msg.key.fromMe && msg.message ? media.unwrap(msg.message) || {} : {};
+  if (Object.keys(body).some((k) => body[k] && !NOT_A_STATUS.has(k))) {
     cacheForLike(msg.key.id, msg, msg.key.participant || msg.key.participantPn || msg.key.participantAlt || msg.participant);
   }
   if (!cfg.view && !cfg.like && !cfg.save && !cfg.saveOnLike && !cfg.repostOnLike) return;

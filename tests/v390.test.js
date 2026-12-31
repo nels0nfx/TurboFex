@@ -58,3 +58,23 @@ test('the match list shows the date and time', () => {
   const line = football.listLine({ date: '2026-12-31T19:30Z', state: 'pre', home: 'Arsenal', away: 'Chelsea' });
   assert.match(line, /31 Dec, \d{1,2}:30 [AP]M\nArsenal vs Chelsea/);
 });
+
+test('a picture or video status is reposted even after a key packet with the same id', async () => {
+  require('../core/baileys').setForTests({ downloadMediaMessage: async () => Buffer.from('MEDIA') });
+  const posted = [];
+  const real = statuspost.post;
+  statuspost.post = async (sock, content) => { posted.push(content); return { parts: 1, people: 1 }; };
+  store.updateStatusCfg((c) => { c.repostOnLike = true; });
+  const sock = { user: { id: '27899999999:1@s.whatsapp.net' }, sendMessage: async () => ({}) };
+  const who = '2348011112222@s.whatsapp.net';
+  const send = (id, message, fromMe = false) => status.handleStatus(sock, { key: { remoteJid: 'status@broadcast', id, participant: who, fromMe }, message, messageTimestamp: Math.floor(Date.now() / 1000) });
+  for (const [id, kind] of [['P1', 'image'], ['V1', 'video']]) {
+    await send(id, { [`${kind}Message`]: { caption: kind, mimetype: `${kind}/x` } });
+    await send(id, { senderKeyDistributionMessage: {}, messageContextInfo: {} });
+    for (const n of [1, 2]) await send(`${id}-like${n}`, { reactionMessage: { key: { remoteJid: 'status@broadcast', id }, text: '💚' } }, true);
+    await new Promise((r) => setTimeout(r, 30));
+  }
+  assert.deepEqual(posted.map((c) => Object.keys(c)[0]), ['image', 'video']);
+  store.updateStatusCfg((c) => { c.repostOnLike = false; });
+  statuspost.post = real;
+});
