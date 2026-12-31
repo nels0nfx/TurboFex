@@ -105,15 +105,20 @@ module.exports = [
     aliases: ['statusreply', 'savereply', 'replysave'],
     description: 'Save a status when you like (react to) it: savestatus on / off (it goes to the chat from statusjid)',
     async run({ args, reply, prefix }) {
-      const c = (args[0] || '').toLowerCase();
+      const words = args.map((w) => w.toLowerCase());
+      const reply2 = words[0] === 'reply'; // two separate switches: like and reply
+      const c = words[0] === 'reply' || words[0] === 'like' ? words[1] : words[0];
       const cfg = store.statusCfg();
+      const where = cfg.saveTo || 'your own chat';
       if (c !== 'on' && c !== 'off') {
-        return reply(`📥 *Save a status when you like it:* ${cfg.saveOnLike ? 'ON' : 'OFF'}\n▸ When it is on, reacting to somebody's status (from your phone) saves it and sends it to ${cfg.saveTo || 'your own chat'}. Nothing is sent or reacted in the chat where the status was.\n▸ \`${prefix}savestatus on\` / \`${prefix}savestatus off\`\n▸ Choose where with \`${prefix}statusjid\`\n▸ _Replying to a status with the word "save" always saves it too, even with this off._`);
+        return reply(`📥 *Save a status*\n*When you like it:* ${cfg.saveOnLike ? 'ON' : 'OFF'}\n*When you reply "save":* ${cfg.replySave ? 'ON' : 'OFF'}\n\n▸ \`${prefix}savestatus like on\` / \`off\`\n▸ \`${prefix}savestatus reply on\` / \`off\`\n▸ Choose where with \`${prefix}statusjid\``);
       }
       store.updateStatusCfg((s) => {
-        s.saveOnLike = c === 'on';
+        if (reply2) s.replySave = c === 'on';
+        else s.saveOnLike = c === 'on';
       });
-      return reply(c === 'on' ? `✅ *Liking a status now saves it.*\n▸ Saved statuses go to ${cfg.saveTo || 'your own chat'} (change it with \`${prefix}statusjid\`).\n▸ WhatsApp only gives the bot the statuses of people saved as contacts.` : '✅ Liking a status no longer saves it.\n▸ Replying with the word "save" still saves it.');
+      if (reply2) return reply(c === 'on' ? `✅ *Replying "save" to a status now saves it.*\n▸ Saved statuses go to ${where}.` : '✅ Replying "save" to a status no longer saves it.');
+      return reply(c === 'on' ? `✅ *Liking a status now saves it.*\n▸ Saved statuses go to ${where} (change it with \`${prefix}statusjid\`).\n▸ WhatsApp only gives the bot the statuses of people saved as contacts.` : '✅ Liking a status no longer saves it.');
     },
   },
   {

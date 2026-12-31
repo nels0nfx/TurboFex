@@ -56,7 +56,8 @@ test('v1.3.4: an edited message is sent to the chat where it was edited when the
   store.updateWatch('edit', (w) => { w.mode = 'off'; w.to = null; });
 });
 
-test('v1.3.4: replying to a status with the word "save" saves it, silently, once - no setting to switch on', async () => {
+test('v1.3.4: replying to a status with the word "save" saves it, silently, once - with savestatus reply on', async () => {
+  store.updateStatusCfg((c) => { c.replySave = true; });
   baileys.setForTests({ downloadMediaMessage: async () => Buffer.from('STATUS-PIC') });
   const reply = (id, text) => ({ key: { remoteJid: FRIEND, id: `R${++n}`, fromMe: true }, message: { extendedTextMessage: { text, contextInfo: { stanzaId: id, participant: FRIEND, remoteJid: 'status@broadcast', quotedMessage: { imageMessage: { url: 'https://x', mediaKey: Buffer.from('k'), mimetype: 'image/jpeg', caption: 'my day' } } } } }, messageTimestamp: Math.floor(Date.now() / 1000) });
   sent.length = 0;

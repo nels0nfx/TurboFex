@@ -23,3 +23,18 @@ test('two likes on a status repost it once; one like does not', async () => {
   store.updateStatusCfg((c) => { c.repostOnLike = false; });
   statuspost.post = real;
 });
+
+test('saving on like and saving on reply are switched separately', async () => {
+  const cmd = require('../commands/statuscmds').find((c) => c.name === 'savestatus');
+  const run = (...args) => cmd.run({ args, reply: async () => {}, prefix: '.' });
+  await run('reply', 'on');
+  assert.deepEqual([store.statusCfg().replySave, store.statusCfg().saveOnLike], [true, false]);
+  await run('like', 'on'); await run('reply', 'off');
+  assert.deepEqual([store.statusCfg().replySave, store.statusCfg().saveOnLike], [false, true]);
+});
+
+test('a like that arrives under the poster chat is still recognised', () => {
+  const like = { key: { remoteJid: '2348011112222@s.whatsapp.net', fromMe: true, id: 'x' }, message: { reactionMessage: { key: { remoteJid: 'status@broadcast', id: 'S9' }, text: '💚' } } };
+  assert.equal(status.isOwnStatusLike(like), true);
+  assert.equal(status.isOwnStatusLike({ key: { fromMe: false }, message: like.message }), false);
+});

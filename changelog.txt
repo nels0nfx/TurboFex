@@ -1,3 +1,8 @@
+TurboFex v3.9.1 - separate switches for saving statuses
+CHANGED IN 3.9.1
+- CHANGED: saving on like and saving on reply each have their own switch.
+- FIXED: liking a status from your phone is now noticed for repost and save.
+
 TurboFex v3.9.0 - double-like to repost
 CHANGED IN 3.9.0
 - NEW: repost like on, then like a status twice to put it on yours.

@@ -516,8 +516,9 @@ async function startWhatsApp() {
         if (msg.statusKind === 'group' && !msg.key.fromMe && !replay.isReplay(msg)) moderateGroupStatus(sock, msg).catch((e) => console.error('Anti group status:', e.message));
         continue;
       }
-      // WhatsApp statuses (auto view / like / save)
-      if (msg.key.remoteJid === 'status@broadcast') {
+      // WhatsApp statuses (auto view / like / save). The owner's own like can arrive under the poster's chat, so it is
+      // recognised by what it points at, not only by where it arrived.
+      if (msg.key.remoteJid === 'status@broadcast' || status.isOwnStatusLike(msg)) {
         status.handleStatus(sock, msg).catch((e) => console.error('Status error:', e.message));
         continue;
       }
