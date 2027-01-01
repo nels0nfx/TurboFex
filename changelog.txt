@@ -1,3 +1,9 @@
+TurboFex v3.9.10 - Arabic list layout, trivia and riddles
+CHANGED IN 3.9.10
+- FIXED: half-translated lines in the command list and menu.
+- FIXED: Arabic descriptions read right-to-left inside a left-to-right box.
+- ADDED: trivia and riddles in French, Spanish, Portuguese, Arabic and Indonesian.
+
 TurboFex v3.9.9 - most remaining messages translated
 CHANGED IN 3.9.9
 - FIXED: most remaining messages, menus and games text are translated in French, Spanish, Portuguese, Arabic and Indonesian.
