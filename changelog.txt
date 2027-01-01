@@ -1,3 +1,28 @@
+TurboFex v3.9.9 - most remaining messages translated
+CHANGED IN 3.9.9
+- FIXED: most remaining messages, menus and games text are translated in French, Spanish, Portuguese, Arabic and Indonesian.
+
+TurboFex v3.9.8 - more translated text
+CHANGED IN 3.9.8
+- FIXED: more status screens, headings and notes are translated in French, Spanish, Portuguese, Arabic and Indonesian.
+
+TurboFex v3.9.7 - many more translated replies
+CHANGED IN 3.9.7
+- FIXED: many more confirmations, tips and error replies are translated in French, Spanish, Portuguese, Arabic and Indonesian.
+
+TurboFex v3.9.6 - more translated replies
+CHANGED IN 3.9.6
+- FIXED: more status, tip and error replies are translated in French, Spanish, Portuguese, Arabic and Indonesian.
+
+TurboFex v3.9.5 - more translated replies
+CHANGED IN 3.9.5
+- FIXED: more usage and error replies are translated in French, Spanish, Portuguese, Arabic and Indonesian.
+
+TurboFex v3.9.4 - Arabic menu and missing descriptions
+CHANGED IN 3.9.4
+- FIXED: the Arabic menu keeps the same left-to-right layout as other languages.
+- FIXED: 26 command descriptions are now translated in French, Spanish, Portuguese, Arabic and Indonesian.
+
 TurboFex v3.9.3 - picture and video reposts
 CHANGED IN 3.9.3
 - FIXED: a later packet no longer replaces a saved picture or video status.
